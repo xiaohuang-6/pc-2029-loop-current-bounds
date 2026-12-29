@@ -1,0 +1,162 @@
+# Certified Partial Result on PC-2029: Intra-Unit-Cell Magnetic Order in a Minimal Cuprate Hubbard Model
+
+This manuscript provides full derivations, tables, cross-checks, and honest scope limitations for five interlocking results extending accepted submission [`PC-2029 #8932`](https://github.com/OpenRSI-Foundation/physics-commons/issues/8932) (`fykuang02`, PCR-8932). All scripts enforce unoptimized execution (`scripts/_guard.py`), and every numerical figure is reproduced by `./verify.sh` and stored in `data/`.
+
+---
+
+## Model and Conventions
+
+On a periodic square lattice of $V$ unit cells with real nearest-neighbor hopping $t$, next-nearest-neighbor diagonal hopping $t'$, on-site repulsion $U \ge 0$, and optional nearest-/next-nearest-neighbor Coulomb repulsions $V_{nn}, V_{nnn}$:
+$$H = -t \sum_{\mathbf{r},\sigma,\mathbf{d}\in\{\hat{x},\hat{y}\}} (c_{\mathbf{r}+\mathbf{d},\sigma}^\dagger c_{\mathbf{r},\sigma} + \mathrm{h.c.}) - t' \sum_{\mathbf{r},\sigma,\mathbf{d}\in\{\hat{x}+\hat{y},\hat{x}-\hat{y}\}} (c_{\mathbf{r}+\mathbf{d},\sigma}^\dagger c_{\mathbf{r},\sigma} + \mathrm{h.c.}) + U \sum_{\mathbf{r}} n_{\mathbf{r}\uparrow} n_{\mathbf{r}\downarrow} + H_V.$$
+The bare dispersion is $\varepsilon(\mathbf{k}) = -2t(\cos k_x + \cos k_y) - 4t'\cos k_x \cos k_y$. Following Arovas et al. (`arXiv:2103.12097`, Sec. 7.1.1, Eq. (34)), the **unweighted** uniform imaginary hopping-bilinear operator is
+$$\tilde{j}_d = \frac{i}{V}\sum_{\mathbf{r},\sigma}(c_{\mathbf{r}+\mathbf{d},\sigma}^\dagger c_{\mathbf{r},\sigma} - c_{\mathbf{r},\sigma}^\dagger c_{\mathbf{r}+\mathbf{d},\sigma}) = \frac{2}{V}\sum_{\mathbf{k},\sigma}\sin(\mathbf{k}\cdot\mathbf{d})\, n_{\mathbf{k}\sigma},$$
+while the **physical** hopping current entering `#8932` is $j_d = t_d \tilde{j}_d$ ($t_x=t_y=t$, $t_+=t_-=t'$), with transport current $I_x = j_x + j_+ + j_- = \frac{1}{V}\sum_{\mathbf{k},\sigma}\partial_{k_x}\varepsilon(\mathbf{k})\,n_{\mathbf{k}\sigma}$ and $I_y = j_y + j_+ - j_- = \frac{1}{V}\sum_{\mathbf{k},\sigma}\partial_{k_y}\varepsilon(\mathbf{k})\,n_{\mathbf{k}\sigma}$.
+
+---
+
+## Theorem 1 · $D_{4h}\times\{1,\mathcal{T}\}$ Classification, Unweighted Eq. (34) Space, Flux/Toroidal Geometry, and Orthogonal $E_u^-$ Form Factor
+
+*(Verified symbolically in SymPy 1.14.0 and to 80 dps in `python-flint` 0.9.0 Arb; `scripts/prove_theorem_1.py`, `data/results_t1.json`.)*
+
+1. **Exact $D_{4h}$ decomposition.** Because every uniform ($\mathbf{q}=0$) directed bond current reverses sign under inversion $\mathcal{I}$ and time reversal $\mathcal{T}$, character decomposition over all 10 conjugacy classes of $D_{4h}$ (order 16) yields:
+   - axial $(x, y)$: $1\cdot E_u^-$;
+   - diagonal $(+, -)$: $1\cdot E_u^-$;
+   - axial + diagonal (4D): $2\cdot E_u^-$;
+   - axial + diagonal + third-neighbor $(2x, 2y)$ (6D): $3\cdot E_u^-$.
+   All uniform single-bond currents are $\mathcal{I}$-odd, $\mathcal{T}$-odd, and $\mathcal{IT}$-even. Neither $A_{2g}^-$ (uniform orbital ferromagnet) nor $B_{1g}^-$ (Varma $\Theta_{\mathrm{I}}$) appears.
+
+2. **Surviving subspace and unweighted Eq. (34) $t'\to 0$ loophole.** Imposing $I_x = I_y = 0$ leaves the 2D subspace $(j_x, j_y, j_+, j_-) = (-p-m, -p+m, p, m)$ with Euclidean norm $\sqrt{3(p^2+m^2)}$ and orthogonal projector $P_\perp = I_4 - M^\top (M M^\top)^{-1} M$ (rank 2, eigenvalues $\{0,0,1,1\}$). At $t'=0$, $I_x = t\tilde{j}_x$ contains no $\tilde{j}_\pm$, so Peierls twists bound $\langle \tilde{j}_x^2\rangle \le C/(t^2 V)$ while leaving unweighted Eq. (34) coherences $\tilde{j}_\pm$ unconstrained.
+
+3. **Zero square-plaquette flux, opposite triangular fluxes, and exact toroidal moment.** For any $\mathbf{q}=0$ bond-current field, circulation around a square plaquette vanishes identically: $\Phi_\square = j_x + j_y - j_x - j_y \equiv 0$ (contrast DDW at $\mathbf{Q}=(\pi,\pi)$, which gives $\Phi_\square^{\mathrm{DDW}} = 4J_0$). Partitioning the unit cell along $\mathbf{d}_+$ gives opposite triangular circulations $\Phi_{T_1} = -3p$, $\Phi_{T_2} = +3p$ (and $\Phi_{T_3}=-3m, \Phi_{T_4}=+3m$ along $\mathbf{d}_-$). The uniform magnetic dipole cancels identically ($\mathbf{M}_{\mathrm{cell}} = 0$), while the pair of opposite-flux triangles carries an origin-independent **toroidal (anapole) dipole moment**
+   $$\mathbf{T} = \frac{1}{2}\sum_{\triangle} \mathbf{r}_\triangle \times \mathbf{m}_\triangle = \left(\frac{p+m}{12},\; \frac{p-m}{12},\; 0\right) = \left(-\frac{j_x}{12},\; -\frac{j_y}{12},\; 0\right),$$
+   transforming under $C_4: (p,m)\mapsto(m,-p)$ as $(-T_y, T_x)$, identically to Varma $\Theta_{\mathrm{II}}$ in a three-band $\mathrm{CuO}_2$ cell ($\mathbf{T}_{\Theta_{\mathrm{II}}} = (I_v/48, -I_v/48, 0)$, irrep $E_u^-$).
+
+4. **Unique BZ-orthogonal $E_u^-$ form factor.** Under the flat BZ inner product $\langle f, g\rangle_{\mathrm{BZ}} = \int \frac{d^2k}{(2\pi)^2} f(\mathbf{k})g(\mathbf{k})$, $\tilde{j}_x = 2\sin k_x$ and $\tilde{j}_+ + \tilde{j}_- = 4\sin k_x\cos k_y$ are strictly orthogonal (norms $2$ and $4$). The unique partner orthogonal to $I_x = 2t\sin k_x + 4t'\sin k_x\cos k_y$ is
+   $$O_x^\perp = 2t'\tilde{j}_x - t(\tilde{j}_+ + \tilde{j}_-) = 4(t'\sin k_x - t\sin k_x\cos k_y), \qquad \langle (O_x^\perp)^2\rangle_{\mathrm{BZ}} = 4(t^2 + 2t'^2).$$
+   At $t'/t = -0.3$, $\langle I_x^2\rangle_{\mathrm{BZ}} = 2.36$ and $\langle (O_x^\perp)^2\rangle_{\mathrm{BZ}} = 4.72$. Small-$k_F$ expansion shows $\sin k_x\cos k_y$ carries an $l=3$ harmonic $+k_F^3/12$ of opposite sign and double magnitude relative to $\sin k_x$'s $-k_F^3/24$; thus $O_x^\perp$ retains nonzero $l=3$ content ($-k_F^3 t/3$) even at $t'=0$.
+
+---
+
+## Theorem 2 · Standard Fluctuation Inequalities vs `#8932`, Ward-Identity Mapping, Pure-$U$ RPA No-Go, and Nonlocal Fock Kernel
+
+*(Verified symbolically in SymPy 1.14.0 and 80-dps Arb; `scripts/prove_theorem_2.py`, `data/results_t2.json`.)*
+
+1. **Exact Falk–Bruch and $T=0$ Cauchy–Schwarz bounds.** Because $(1+x^2/3)\sinh x - x\cosh x = \sum_{n=2}^\infty \frac{4n(n-1)}{3(2n+1)!} x^{2n+1} > 0$ for all $x>0$, we have $x\coth x < 1 + x^2/3$ strictly everywhere on $(0,\infty)$ (tail certificate $6/(e^6-1) = 0.01491 < 0.25$ for $x\ge 3$). Applying this to the Lehmann representation of $I_x$ (including the degenerate $\omega=0$ Drude weight $D_0$) yields, for every $\beta > 0$,
+   $$\langle I_x^2\rangle \le \frac{1}{\beta}\chi_{I_x I_x}^T + \frac{\beta}{12}\langle [I_x,[H,I_x]]\rangle.$$
+   *(Note: an initial factor-of-2 error $\beta/24$ in the draft was caught directly by our exact `8A` canonical-trace verification in Theorem 4 and corrected to $\beta/12$.)* In the $T\to 0$ limit (when $D_0 = 0$), Cauchy–Schwarz gives $\langle I_x^2\rangle \le \frac{1}{2}\sqrt{\chi_{I_x I_x}^T\langle[I_x,[H,I_x]]\rangle}$. For the one-band $t$-$t'$-$U$ model, $[I_x, H_0] = 0$ and the exact double-commutator norm bound is
+   $$\|[I_x,[H,I_x]]\| \le \frac{D_U}{V}, \qquad D_U = 64|U|(|t|+2|t'|)^2.$$
+   From Peierls curvature $F''(0) = \langle -K_x^{\mathrm{kin}}\rangle - V^2\chi_{I_x I_x}^T$, whenever $F''(0)\ge 0$ (diamagnetic stability), $\chi_{I_x I_x}^T \le B/V$ with $B = 2(|t|+2|t'|)$, giving
+   $$\langle I_x^2\rangle \le \frac{2\sqrt{|U|}\, B^{3/2}}{V}\quad (T=0).$$
+
+2. **Direct comparison with `#8932`.** At $(t=1, t'=0.3, U=8)$ ($B=3.2$, $D_U=1310.72$, $A=B+1=4.2$):
+   - `#8932` Gaussian-twist $T=0$ bound: $C_{8932}V = 872.475$;
+   - Theorem 2 Cauchy–Schwarz $T=0$ bound (assuming $F''(0)\ge 0$): $C_{\mathrm{CS}}V = 32.382$ (**`26.94x` tighter**);
+   - At $U=0$: $C_{\mathrm{CS}} = 0$ identically, whereas $C_{8932}V = 870.499$.
+   - **Paramagnetic caveat:** On finite tori with $F''(0) < 0$ (explicitly observed in `8A` at $\beta=0.5, 1.0$), replacing $\chi^T$ by $B/V$ is invalid without an independent lower bound on $F''(0)$, whereas `#8932`'s twist bound uses global minimality $F(2\pi m/L)\ge F(0)$ and remains valid unconditionally.
+
+3. **Comparison with Kiselev et al. (`1611.01442`) and Wu–Klein–Chubukov (`1801.06571`).** Directly addressing the gap flagged in `#8932`'s check report:
+   - Kiselev et al.'s 3D spin-Pomeranchuk parameter maps to WKC's normalized 2D parameter as $F_{1a} = 3 F_{1s}$ (thresholds $-3$ vs $-1$).
+   - With $m^*/m = 1 + F_1^c$, $Z\Lambda_1^c = 1$, $\chi_{1,\mathrm{inc}}^c = 0$, $Z\Lambda_1^s = (1+F_1^s)/(1+F_1^c)$, and $\chi_{1,\mathrm{inc}}^s = \chi_0(F_1^c-F_1^s)/(1+F_1^c)$, SymPy verifies that the Pomeranchuk pole $(1+F_1^s)^{-1}$ cancels identically: $\chi_{1,\mathrm{tot}}^s = \chi_{1,\mathrm{tot}}^c = \chi_0$.
+   - On a lattice, Umklapp destroys momentum conservation; Bloch's theorem and `#8932` suppress only the transport current $\mathbf{I}$, **not** the orthogonal $E_u^-$ form factor $O_x^\perp$, whose high-energy vertex is exempt from the $l=1$ Ward identity.
+
+4. **Pure-$U$ RPA vanishing theorem and nonlocal Fock kernel.** Because bare on-site $U$ gives a $\mathbf{k},\mathbf{p}$-independent vertex $\Gamma_0^{c,s} = \pm U/2$, every bubble chain in RPA remains $\mathbf{k},\mathbf{p}$-independent, so $\langle g_{E_u^-}|\Gamma_{\mathrm{RPA}}|g'_{E_u^-}\rangle \equiv 0$ to all orders in RPA (and Hartree–Fock cannot break $E_u^-$ at $V=0$). In contrast, repulsive $V_{nn}, V_{nnn}>0$ produce separable attractive Fock exchange $-V(\mathbf{k}-\mathbf{p})$ with projections $-2V_{nn}$ (axial $E_u^-$), $-4V_{nnn}$ (diagonal $E_u^-$), and $-V_{nn}$ ($B_{1g}$ nematic), yielding MF bond-current energy $-(V_{nn}/4)J^2 < 0$.
+
+---
+
+## Theorem 3 · Converged 2D BZ $\mathcal{O}(U^2)$ Couplings and Extended-Hubbard $V_{nn}/V_{nnn}$ Thresholds
+
+*(Computed via composite Gauss–Legendre imaginary-time quadrature + 2D FFT convolutions; `scripts/prove_theorem_3.py`, `data/results_t3.json`.)*
+
+1. **ED-verified $\mathcal{O}(U^2)$ vertex signs.** Finite-difference Rayleigh–Schrödinger Hessians $\delta^2 E^{(2)}/\delta n_{\mathbf{k}\sigma}\delta n_{\mathbf{p}\sigma'}$ (cross-checked against exact 4-site Hubbard momentum-space ED) establish:
+   $$f_{\uparrow\uparrow}^{(2)} = +U^2\chi_{\mathrm{ph}}(\mathbf{k}-\mathbf{p}),\qquad f_{\uparrow\downarrow}^{(2)} = +U^2\big[\chi_{\mathrm{ph}}(\mathbf{k}-\mathbf{p}) - \chi_{\mathrm{pp}}(\mathbf{k}+\mathbf{p})\big],$$
+   giving $\Gamma_c^{(2)} = +U^2[2\chi_{\mathrm{ph}}(\mathbf{k}-\mathbf{p}) - \chi_{\mathrm{pp}}(\mathbf{k}+\mathbf{p})]$ and $\Gamma_s^{(2)} = +U^2\chi_{\mathrm{pp}}(\mathbf{k}+\mathbf{p})$ (`uu_err = 1.25e-10`, `ud_err = 4.18e-11`). *(An initial sign error in $f_{\uparrow\uparrow}^{(2)}$ was caught immediately by this self-test.)*
+
+2. **Mesh convergence ($t'=-0.25, p=0.15, T=0.05t$).**
+
+| $N_k$ | $\chi_{\mathrm{AFM}}^{(0)}$ | $F_2^c(O_x^\perp)/U^2$ | $F_2^s(O_x^\perp)/U^2$ | $F_2^c(B_{1g})/U^2$ | $F_2^{\mathrm{sc}}(d)/U^2$ |
+|---:|---:|---:|---:|---:|---:|
+| 24 | 0.49327 | +0.01522 | -0.00815 | -0.05108 | -0.02898 |
+| 36 | 0.49533 | +0.01505 | -0.00806 | -0.04662 | -0.02861 |
+| 48 | 0.49398 | +0.01483 | -0.00801 | -0.04590 | -0.02845 |
+| 64 | 0.49406 | +0.01488 | -0.00803 | -0.04594 | -0.02842 |
+
+   Difference $48\to 64$: $\Delta\chi_{\mathrm{AFM}}/\chi_{\mathrm{AFM}} = 1.63\times 10^{-4}$, $|\Delta F_2^c| = 5.14\times 10^{-5}$, $|\Delta F_2^s| = 2.15\times 10^{-5}$.
+
+3. **Cuprate sweep ($N_k=48, T=0.05t$, 20 points: $t'/t\in\{-0.35,-0.25,-0.15,0,0.15\}$, $p\in\{0.05,0.125,0.20,0.30\}$).**
+   - **Charge $E_u^-$ ($O_x^\perp$, FS-orthogonalized to $v_x$) is strictly repulsive at all 20 points:** $F_2^c/U^2 \in [+0.00240, +0.02182]$ (min at $(0.15, 0.30)$, max at $(-0.35, 0.30)$).
+   - **Spin $E_u^-$ is weakly attractive:** min $F_2^s/U^2 = -0.01377$ at $(-0.35, 0.30)$ (naive threshold $U/t \approx 8.5$, outside weak coupling), and far weaker than $B_{1g}$ nematic ($-0.05964$) and $d_{x^2-y^2}$ pairing ($-0.03576$), and $\mathcal{O}(U)$ AFM.
+   - **Extended-Hubbard MF thresholds (representative $t'=-0.25, T=0.05t$):**
+
+| $p$ | $N_F$ | $F_2^c(O_x^\perp)/U^2$ | $F_2^s(O_x^\perp)/U^2$ | $F_2^c(B_{1g})/U^2$ | $F_2^{\mathrm{sc}}(d)/U^2$ | $V_{nn}^{\mathrm{CDW}}$ | $V_{nn}^{B_{1g}}$ | $V_{nn}^{\mathrm{DDW}}$ | $V_{nn}^{E_u^-,\mathrm{ax}}$ | $V_{nnn}^{E_u^-,\mathrm{dg}}$ |
+|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| 0.050 | 0.2134 | +0.0078 | -0.0056 | -0.0277 | -0.0268 | 0.275 | 2.270 | 2.526 | 4.937 | 7.227 |
+| 0.125 | 0.2662 | +0.0126 | -0.0074 | -0.0404 | -0.0286 | 0.257 | 1.602 | 2.948 | 4.681 | 6.309 |
+| 0.200 | 0.3362 | +0.0190 | -0.0095 | -0.0525 | -0.0263 | 0.270 | 1.187 | 3.541 | 4.179 | 5.395 |
+| 0.300 | 0.2865 | +0.0169 | -0.0105 | -0.0322 | -0.0177 | 0.491 | 1.567 | 4.770 | 4.234 | 4.573 |
+
+   Across all 20 points, $V_{nn}^{E_u^-,\mathrm{ax}}/V_{nn}^{\mathrm{CDW}} \ge 7.731$; at heavy overdoping $p=0.30$, $V_{nn}^{E_u^-,\mathrm{ax}}$ dips slightly below $V_{nn}^{\mathrm{DDW}}$ (min ratio $0.739$ at $t'=-0.35$) and $V_{nn}^{B_{1g}}$ (min ratio $0.849$ at $t'=+0.15$), while remaining $\gg V_{nn}^{\mathrm{CDW}}$. At $T=0.10t$, $(t'=-0.25, p=0.125)$ gives $F_2^c = +0.01116$, $F_2^s = -0.00579$, $V_{nn}^{E_u^-,\mathrm{ax}} = 4.558t$.
+
+---
+
+## Theorem 4 · Exact Lanczos ED Atlas (`8A`, `10A`, `12B`, `Cu4O8`) and Finite-$T$ Verification
+
+*(Zero-dependency ISO C++17 `src/hubbard_ed_xc.cpp` compiled with `-std=c++17 -O2 -Wall -Wextra -Werror`; cross-checked by independent SciPy sparse ED in `scripts/prove_theorem_4.py`; `max_lanczos_res = 9.23e-11` across 59 runs + 3 `12B` runs.)*
+
+1. **Cluster geometries.**
+   - `8A` ($\mathbf{T}_1=(2,2), \mathbf{T}_2=(2,-2)$): $C_4$, bipartite, contains $(\pi,\pi)$; diagonal edges have multiplicity 2 so under PBC $\sin(k_x\pm k_y)\equiv 0$ identically (testing only the axial term, while APBC unlocks diagonals).
+   - `10A` ($\mathbf{T}_1=(3,1), \mathbf{T}_2=(-1,3)$): $C_4$, bipartite, contains $(\pi,\pi)$, **simple graph** (multiplicity 1 for all NN and NNN bonds).
+   - `12B` ($\mathbf{T}_1=(3,1), \mathbf{T}_2=(0,4)$): bipartite, contains $(\pi,\pi)$, **simple graph** ($C_2$ only; `dim = 627,264` at $p=1/6$, Slurm job `64140265`).
+   - `Cu4O8` ($2\times 2$ unit cells, 12 orbitals, $C_4$, hole representation): lowest non-interacting hole band minimum verified at $(\pi,\pi)$ ($E(\pi,\pi)=-2.1545 < E(\pi,0)=-1.6986 < E(0,0)=0$).
+
+2. **Independent SciPy vs C++17 cross-checks (all 7 pass).**
+   - `8A (3,3) U=0 PBC` (`deg=1`): $|\Delta E_0|=5.33\times 10^{-15}$, $|\Delta(VO_x^2)|=9.03\times 10^{-31}$, $|\Delta\chi|=1.15\times 10^{-10}$.
+   - `8A (3,3) U=8 PBC` (`deg=1`): $|\Delta E_0|=5.85\times 10^{-13}$, $|\Delta(VO_x^2)|=4.26\times 10^{-13}$, $|\Delta\chi|=1.75\times 10^{-11}$.
+   - `8A (3,3) U=8 APBC` (`deg=3`, $S=1$ triplet): $|\Delta E_0|=3.22\times 10^{-12}$, $|\Delta\chi|=3.41\times 10^{-12}$, $VO_x^2$ bracketed inside $P_0 O_x^2 P_0$.
+   - `10A (4,4) U=8 PBC` (`deg=4`): $|\Delta E_0|=4.74\times 10^{-13}$, $|\Delta\chi|=5.58\times 10^{-11}$, $VO_x^2$ bracketed inside $P_0 O_x^2 P_0$.
+   - `Cu4O8` (`nonint`, `std`, `Vpd=3` at $p=0.25$): $|\Delta E_0|\le 4.94\times 10^{-12}$, $|\Delta(V\Theta_{\mathrm{II}}^2)|\le 3.97\times 10^{-12}$, $|\Delta\chi_{\Theta_{\mathrm{II}}}|\le 8.67\times 10^{-11}$.
+
+3. **Exact finite-$T$ canonical-trace check of Theorem 2 on `8A` ($p=0.25, t'=-0.3$, 8 translation sectors).**
+
+| $U$ | $\beta$ | $\langle I_x^2\rangle$ | $\chi_{I_x}^T$ | $\langle[I_x,[H,I_x]]\rangle$ | $F''(0)$ | FB RHS | FB/$\langle I_x^2\rangle$ |
+|---:|---:|---:|---:|---:|---:|---:|---:|
+| 0 | 0.5 | $1.257\times 10^{-1}$ | 0.06283 | 0 | -0.7258 | $1.257\times 10^{-1}$ | 1.000 |
+| 0 | 4.0 | $7.788\times 10^{-3}$ | 0.03115 | 0 | +4.2561 | $7.788\times 10^{-3}$ | 1.000 |
+| 4 | 0.5 | $1.271\times 10^{-1}$ | 0.05624 | 0.3849 | -0.5240 | $1.285\times 10^{-1}$ | 1.011 |
+| 4 | 1.0 | $1.132\times 10^{-1}$ | 0.08350 | 0.4548 | -1.6112 | $1.214\times 10^{-1}$ | 1.072 |
+| 4 | 16.0 | $4.444\times 10^{-2}$ | 0.02600 | 0.3388 | +3.8291 | $4.533\times 10^{-1}$ | 10.201 |
+| 8 | 0.5 | $1.289\times 10^{-1}$ | 0.04604 | 1.1079 | -0.2188 | $1.383\times 10^{-1}$ | 1.073 |
+| 8 | 16.0 | $6.755\times 10^{-2}$ | 0.03098 | 0.7643 | +2.9094 | $1.021\times 10^{0}$ | 15.115 |
+
+   All 18 `(U, beta)` points satisfy $\langle I_x^2\rangle \le \beta^{-1}\chi^T + \frac{\beta}{12}\langle[I_x,[H,I_x]]\rangle$, exact `D_U/V` commutator bounds (`81.92`, `163.84`), and the all-$T$ and $T\to 0$ CS bounds. Notice the real high-$T$ paramagnetic sign flip $F''(0) < 0$ at $\beta=0.5, 1.0$, validating our caveat comparing against `#8932`.
+
+4. **One-band $t$-$t'$-$U$ and $t$-$t'$-$U$-$V$ highlights ($t=1, t'=-0.3$).**
+   - **Open-shell vs closed-shell diagnostic:** Switching `10A (4,4)` at $U=0$ from open-shell `PBC` ($\chi_{O_x^\perp}=84.38$, $\Delta E(0.1)/V=-1.12\times 10^{-2}$) to closed-shell `APBC_x` ($\chi_{O_x^\perp}=0$, $\Delta E(0.1)/V=+6.00\times 10^{-4}$) completely eliminates the apparent response. Even closed-shell `12B (5,5) PBC U=0` has $\Delta E(0.1)/V=-5.00\times 10^{-4} < 0$ purely from quadratic band-structure curvature under diagonal Peierls flux!
+   - **Pure on-site $U$ suppresses $E_u^-$ response:** On open-shell `10A (4,4) PBC`, raising $U: 0\to 4\to 8$ monotonically cuts $\chi_{O_x^\perp}: 84.38 \to 36.65 \to 19.47$ (`4.3x`) and cuts $|\Delta E(0.1)/V|: 1.12\times 10^{-2} \to 4.41\times 10^{-3} \to 2.27\times 10^{-3}$ (`4.9x`). On closed-shell `8A (3,3) PBC`, `10A (4,4) APBC_x`, and `12B (5,5) PBC` at $U=8$, $\chi_{O_x^\perp} = 0.0892, 0.4913, 0.3758$ (`4.0x–6.4x` below $\chi_{\mathrm{DDW}} = 0.3593, 2.6316, 2.3886$). On `12B APBC_xy U=8`, $\Delta E(0.1)/V = +2.02\times 10^{-4} > 0$ (positive triangular flux stiffness).
+   - **Nonlocal $V_{nn}$ enhances $E_u^-$ (confirming Theorem 2's Fock mechanism):** On `10A (4,4) PBC U=8`, increasing $V_{nn}: 0\to 1\to 2\to 3$ raises $\chi_{O_x^\perp}: 19.47 \to 21.51 \to 28.49 \to 42.68$, while suppressing $S_{\mathrm{AFM}}(\pi,\pi): 1.091 \to 1.082 \to 1.006 \to 0.137$.
+   - **Absence of spontaneous symmetry breaking:** Across all 48 `8A`/`10A` runs, $\max|\langle O_x^\perp\rangle(h=0.02)| = 1.51\times 10^{-12}$, $\max|\langle O_x^\perp\rangle(h=0.10)| = 1.88\times 10^{-12}$; across `12B`, $\le 4.81\times 10^{-13}$.
+
+5. **Three-band `Cu4O8` Emery comparison (Kung et al. `arXiv:1408.6231` parameters, eV).**
+   - Standard $p=0$ (`n_p=0.184, S_dd=1.878`): $C_{OO}(0,0)=0.077$, $C_{OO}(1,1)=0.003$ (`26x` decay in 1 unit cell), $\chi_{\Theta_{\mathrm{II}}}=1.020$.
+   - Standard $p=0.25$ (`n_p=0.449, S_dd=1.608`): $C_{OO}(0,0)=0.169$, $C_{OO}(1,1)=0.003$ (`56x` decay), $\chi_{\Theta_{\mathrm{II}}}=1.423$, $|\mathrm{ord}|=7.2\times 10^{-14}$.
+   - $\Delta=0, p=0.25$: $\chi_{\Theta_{\mathrm{II}}}$ rises to $2.543$ (`1.79x`) and $C_{OO}(0,0)$ to $0.302$, but $S_{dd}$ collapses ($1.608\to 0.399$) and $C_{OO}(1,1)=0.002$ (`151x` decay).
+   - $U_p=0, p=0.25$: local $C_{OO}(0,0)$ rises $+8.3\%$ ($0.169\to 0.183$), matching Kung et al.'s `5–10%` printed trend.
+   - $t_{pp}=1.30, p=0.25$: local $C_{OO}(0,0)$ jumps `6.2x` to $1.055$, yet $C_{OO}(1,1)=0.009$ (`117x` decay).
+   - Across all 11 `Cu4O8` runs, $\max|\mathrm{ord}_{\Theta_{\mathrm{II}}}| = 1.40\times 10^{-12}$.
+
+---
+
+## Theorem 5 · Dynamic Primary-Source Audit (`data/audit_report.json`)
+
+Strictly partitioned into `10` `checked_by_calculation` entries (`3` programmatically flagged, zero hardcoded verification booleans) and `17` `manual_reading_only` entries:
+- **`AUD-01` (flagged, 15.3%):** Kung et al. (`1408.6231v2`, p. 5) exact Biot–Savart calculation $\langle j^2\rangle < 5\times 10^{-4}\,(\mathrm{eV}/\hbar)^2$, $d_{\mathrm{CuO}}=1.9\,\text{\AA}$ gives $2|\mu_\triangle| = 0.02119\,\mu_B$ (vs rounded `~0.025 mu_B`, i.e., `4.72x` below `0.1 mu_B`).
+- **`AUD-03` (flagged, catalogue staleness +17 days):** `arXiv:2612.37778` (Z. Han & S. Sachdev, **22 Dec 2026**) appeared 17 days after PC-2029's `Last checked: 2026-12-05`. Its `FL*` saddle point in an $SU(2)\times SU(2)$ gauge–matter ancilla model develops uniform $T,I,C_4$-breaking bond currents (`161/408 = 39.46%` in Fig. 3(a), `97/327 = 29.66%` in Fig. 2(b), `48/124 = 38.71%` in Fig. 2(c), `0/116` in Fig. 2(a)) and `FL*+2-DW(j)` period-2 current density waves. Because the Hubbard-to-ancilla connection is explicitly uncontrolled, PC-2029 remains open.
+- **`AUD-07` (flagged, 26.94x):** `#8932`'s $T=0$ twist constant vs Theorem 2's $C_{\mathrm{CS}}$ at $(t=1, t'=0.3, U=8)$ (when $F''(0)\ge 0$).
+- Unflagged calculated checks verify Kung et al. Fig. 5 decay ratio (`9750x`), Kiselev Eq. (A6) cancellation, WKC Eqs. (7)–(9) pole cancellation, Arovas Eq. (34) norm `4.72`, Thomale & Greiter `5 meV/link` $\to 0.00474\,\mu_B$, and `#8932` Eq. (1) norm ratio $\sqrt{3}$.
+
+---
+
+## Honest Limitations
+
+- Small periodic clusters (`8A`, `10A`, `12B`, `Cu4O8`) cannot rule out a weak thermodynamic-limit order parameter or a very small energy scale ($< 5\text{–}10\,\mathrm{meV}$), nor substitute for converged 2D DMRG / iPEPS / QMC at $N\gg 16$.
+- `8A` has duplicate diagonal bonds ($\sin(k_x\pm k_y)=0$ under PBC); `12B` lacks $C_4$ symmetry; `10A (4,4)` and `8A (3,3) APBC` exhibit open-shell/triplet degeneracies; `Cu4O8` has only $2\times 2$ unit cells.
+- Theorem 3 is perturbative ($\mathcal{O}(U^2)$) and does not rule out non-perturbative strong-coupling ($U/t \gtrsim 8$) instabilities or emergent gauge-field mechanisms such as `arXiv:2612.37778`.

@@ -1,0 +1,238 @@
+{
+  "bond_representations": {
+    "axial_nn": {
+      "IT_parity": 1,
+      "T_parity": -1,
+      "characters": {
+        "C2": -2,
+        "C2p": 0,
+        "C2pp": 0,
+        "C4": 0,
+        "E": 2,
+        "I": -2,
+        "S4": 0,
+        "sd": 0,
+        "sh": 2,
+        "sv": 0
+      },
+      "d4h_irreps": {
+        "Eu": 1
+      },
+      "dim": 2
+    },
+    "diag_nnn": {
+      "IT_parity": 1,
+      "T_parity": -1,
+      "characters": {
+        "C2": -2,
+        "C2p": 0,
+        "C2pp": 0,
+        "C4": 0,
+        "E": 2,
+        "I": -2,
+        "S4": 0,
+        "sd": 0,
+        "sh": 2,
+        "sv": 0
+      },
+      "d4h_irreps": {
+        "Eu": 1
+      },
+      "dim": 2
+    },
+    "nn_nnn_3rd": {
+      "IT_parity": 1,
+      "T_parity": -1,
+      "characters": {
+        "C2": -6,
+        "C2p": 0,
+        "C2pp": 0,
+        "C4": 0,
+        "E": 6,
+        "I": -6,
+        "S4": 0,
+        "sd": 0,
+        "sh": 6,
+        "sv": 0
+      },
+      "d4h_irreps": {
+        "Eu": 3
+      },
+      "dim": 6
+    },
+    "nn_plus_nnn": {
+      "IT_parity": 1,
+      "T_parity": -1,
+      "characters": {
+        "C2": -4,
+        "C2p": 0,
+        "C2pp": 0,
+        "C4": 0,
+        "E": 4,
+        "I": -4,
+        "S4": 0,
+        "sd": 0,
+        "sh": 4,
+        "sv": 0
+      },
+      "d4h_irreps": {
+        "Eu": 2
+      },
+      "dim": 4
+    }
+  },
+  "flux_and_toroidal": {
+    "ddw_square_plaquette_flux": "4*J0",
+    "oneband_C4_rotates_T_as_polar_vector": true,
+    "oneband_T_equals_minus_j_xy_over_12": true,
+    "oneband_magnetic_dipole_per_cell": "0 (exact cancellation between opposite-flux triangles)",
+    "oneband_surviving_pm_irrep": "Eu- (q=0, I-odd, T-odd, IT-even)",
+    "oneband_toroidal_moment_Eu_minus": [
+      "m/12 + p/12",
+      "-m/12 + p/12",
+      "0"
+    ],
+    "oneband_toroidal_norm_sq": "m**2/72 + p**2/72",
+    "q0_square_plaquette_flux": "0",
+    "q0_triangle_fluxes_minus_partition": {
+      "T3": "-3*m",
+      "T4": "3*m"
+    },
+    "q0_triangle_fluxes_plus_partition": {
+      "T1": "-3*p",
+      "T2": "3*p"
+    },
+    "varma_theta_II_irrep": "Eu- (q=0, I-odd, T-odd, IT-even)",
+    "varma_theta_II_toroidal_moment": [
+      "I_v/48",
+      "-I_v/48",
+      "0"
+    ],
+    "varma_theta_I_irrep": "B1g- (q=0, I-even, T-odd, IT-odd)"
+  },
+  "kspace_and_orthogonality": {
+    "Ix_matches_dkx_eps": true,
+    "Iy_matches_dky_eps": true,
+    "Ox_perp_bz_orthogonal_to_Ix": true,
+    "Ox_perp_formula": "-2*(t*sin(kx - ky) + t*sin(kx + ky) - 2*tp*sin(kx))",
+    "Ox_perp_l3_at_tp0": "-kF**3*t/3",
+    "Oy_perp_formula": "-2*(-t*sin(kx - ky) + t*sin(kx + ky) - 2*tp*sin(ky))",
+    "P_perp_matrix": [
+      [
+        "2/3",
+        "0",
+        "-1/3",
+        "-1/3"
+      ],
+      [
+        "0",
+        "2/3",
+        "-1/3",
+        "1/3"
+      ],
+      [
+        "-1/3",
+        "-1/3",
+        "1/3",
+        "0"
+      ],
+      [
+        "-1/3",
+        "1/3",
+        "0",
+        "1/3"
+      ]
+    ],
+    "bz_norms": {
+      "jtilde_2x": 2,
+      "jtilde_m": 2,
+      "jtilde_p": 2,
+      "jtilde_x": 2,
+      "jtilde_y": 2
+    },
+    "dispersion": "-2*t*(cos(kx) + cos(ky)) - 4*tp*cos(kx)*cos(ky)",
+    "norm_Ix_sq_at_tp_m0p3": "2.36000000000000000000000",
+    "norm_Ox_perp_sq_at_tp_m0p3": "4.72000000000000000000000",
+    "surviving_norm_sq": "3 (p^2 + m^2)",
+    "surviving_param": "(j_x, j_y, j_+, j_-) = (-p - m, -p + m, p, m)",
+    "surviving_subspace_dim": 2,
+    "taylor_l1_l3_axial": {
+      "c1": "-kF**3/8 + kF",
+      "c3": "-kF**3/24"
+    },
+    "taylor_l1_l3_diag": {
+      "c1": "-kF**3/4 + kF",
+      "c3": "kF**3/12"
+    },
+    "taylor_l3_ratio_diag_to_axial": -2,
+    "unweighted_tp0_loophole_verified": true
+  },
+  "order_taxonomy": [
+    {
+      "I": -1,
+      "IT": 1,
+      "T": -1,
+      "d4h_T": "Eu-",
+      "order": "One-band transport current I=(I_x,I_y)",
+      "q": "(0,0)",
+      "status": "Ruled out in RMS by #8932 (O(L^-2)) & Ward/Bloch"
+    },
+    {
+      "I": -1,
+      "IT": 1,
+      "T": -1,
+      "d4h_T": "Eu-",
+      "order": "One-band surviving toroidal (p,m)",
+      "q": "(0,0)",
+      "status": "Symmetry-allowed; dynamical (see Theorems 2-4)"
+    },
+    {
+      "I": -1,
+      "IT": 1,
+      "T": -1,
+      "d4h_T": "Eu-",
+      "order": "One-band unweighted Eq.(34) jtilde_+/- at t'=0",
+      "q": "(0,0)",
+      "status": "Not constrained by #8932 Peierls twist when t'=0"
+    },
+    {
+      "I": 1,
+      "IT": -1,
+      "T": -1,
+      "d4h_T": "A2g-/B1g- (cell-local)",
+      "order": "One-band DDW (Chakravarty et al.)",
+      "q": "(pi,pi)",
+      "status": "Distinct q! Nonzero square-plaquette flux 4*J0"
+    },
+    {
+      "I": 1,
+      "IT": -1,
+      "T": -1,
+      "d4h_T": "B1g-",
+      "order": "Three-band Varma Theta_I",
+      "q": "(0,0)",
+      "status": "Requires internal O sites; I-even"
+    },
+    {
+      "I": -1,
+      "IT": 1,
+      "T": -1,
+      "d4h_T": "Eu-",
+      "order": "Three-band Varma Theta_II",
+      "q": "(0,0)",
+      "status": "Exact symmetry match to one-band (p,m)"
+    },
+    {
+      "I": -1,
+      "IT": -1,
+      "T": 1,
+      "d4h_T": "Eu+ (spin-vector)",
+      "order": "One-band spin-current (triplet l=1)",
+      "q": "(0,0)",
+      "status": "Non-velocity partner unconstrained by spin Ward identity"
+    }
+  ],
+  "prior_submission_cited": "PC-2029 #8932 (fykuang02, PCR-8932)",
+  "theorem": "T1",
+  "title": "Exact D4h x {1,T} classification, unweighted Eq. (34) space, flux & toroidal moment, and BZ-orthogonal Eu- form factor"
+}

@@ -1,0 +1,47 @@
+{
+  "fluctuation_bounds": {
+    "T0_cauchy_schwarz_inequality": "<I_x^2> <= (1/2) * sqrt(chi_{I_x I_x}^T * <[I_x, [H, I_x]]>)",
+    "U0_exact_limit_note": "At U=0, [I_x, H_0]=0 so the CS/FB bound vanishes identically, whereas #8932's twist bound remains >= 5 pi^2 (2|t|+4|t'|+1)^2 / V.",
+    "commutator_norm_bound": "||[I_x, [H, I_x]]|| <= D_U / V, D_U = 64 |U| (|t| + 2|t'|)^2",
+    "cuprate_comparison_t1_tp0p3_U8": {
+      "B": "3.200000000000000",
+      "C_8932_T0_times_V": "872.475353738933885",
+      "C_8932_U0_times_V": "870.499108176081430",
+      "C_CS_T0_times_V": "32.3817232401242044",
+      "C_CS_U0_times_V": "0 (exact: [I_x, H_0] = 0)",
+      "C_FB_beta1_times_V": "112.426666666666667",
+      "C_FB_beta4_times_V": "437.706666666666667",
+      "D_U": "1310.720000000000",
+      "ratio_C8932_over_CCS_T0": "26.94345039234507"
+    },
+    "diamagnetic_chi_bound": "chi_{I_x I_x}^T <= B / V when F''(0) >= 0, B = 2(|t| + 2|t'|)",
+    "falk_bruch_inequality": "<I_x^2> <= (1/beta) * chi_{I_x I_x}^T + (beta/12) * <[I_x, [H, I_x]]>",
+    "paramagnetic_caveat": "On finite tori with F''(0) < 0 (open shell / double well at phi=0), replacing chi^T by B/V requires F''(0) >= 0; #8932's twist bound avoids this assumption.",
+    "sinh_cosh_positivity_coeff": "4 n (n - 1) / (3 (2n+1)!) >= 0 for all n >= 0",
+    "tail_bound_x_ge_3": "0.014909469941067513279",
+    "x_coth_x_gaps_arb": {
+      "0.5": "0.0013566264640069089483",
+      "1.0": "0.020298047834002029697",
+      "2.0": "0.25870389187823714158",
+      "5.0": "4.3328793134232364557"
+    },
+    "x_coth_x_series": "2*x**6/945 - x**4/45 + x**2/3 + 1"
+  },
+  "theorem": "T2",
+  "title": "Falk-Bruch/Cauchy-Schwarz vs #8932 twist bound, Kiselev/WKC Ward-identity comparison, pure-U RPA no-go, and V_nn/V_nnn Fock kernel",
+  "ward_rpa_and_fock": {
+    "V_nn_V_nnn_cross_coupling_Eu": "0 (axial and diagonal decouple in Hartree-Fock)",
+    "V_nn_fock_charge_spin_coeff_axial_Eu": "-2*Vnn",
+    "V_nn_fock_coeff_B1g_nematic": "-Vnn",
+    "V_nnn_fock_charge_spin_coeff_diag_Eu": "-4*Vnnn",
+    "fock_bond_current_mf_energy": "-(V_nn / 4) * J^2 < 0 for repulsive V_nn > 0",
+    "kiselev_normalization_relation": "F1a (Kiselev 1611.01442, threshold -3) = 3 * F1s (WKC 1801.06571, threshold -1)",
+    "lattice_umklapp_note": "On the square lattice, crystal momentum is NOT conserved (Umklapp); Bloch's theorem kills transport current I=(I_x,I_y) (and #8932 bounds <I^2>=O(L^-2)), NOT the orthogonal Eu- operator Ox_perp (which carries l=3 harmonic).",
+    "non_velocity_Eu_minus_exempt_from_no_go": true,
+    "pure_U_hf_can_break_Eu_minus": false,
+    "pure_U_rpa_Eu_minus_vertex": "0 identically to all orders in RPA (k,p-independent bare U)",
+    "wkc_charge_current_chi_tot": "chi0",
+    "wkc_spin_current_chi_inc_at_F1s_m1": "chi0",
+    "wkc_spin_current_chi_tot": "chi0"
+  }
+}

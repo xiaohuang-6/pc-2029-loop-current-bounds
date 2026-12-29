@@ -1,0 +1,236 @@
+{
+  "card_checked_date": "2026-12-05",
+  "checked_by_calculation": [
+    {
+      "flag_reason": "exceeds_tolerance",
+      "flagged": true,
+      "id": "AUD-01",
+      "location": "Sec. IV, p. 5",
+      "note": "Exact Biot-Savart 2*I*A_tri/mu_B = 0.02119 mu_B (15.2% below rounded '~0.025 mu_B', and 4.72x below 0.1 mu_B vs printed '~4x'; single-loop magnitude is 0.01059 mu_B, and opposite-flux loops have zero net uniform dipole).",
+      "printed_claim": "<j^2> < 5e-4 (eV/hbar)^2, d_CuO ~ 1.9 A => mu <= ~0.025 mu_B (both triangular loops)",
+      "printed_numeric": 0.025,
+      "recomputed_numeric": 0.02118699027364737,
+      "rel_diff": 0.1525203890541052,
+      "source": "arXiv:1408.6231v2 (Kung et al., PRB 90, 224507, 2014; card source 2)",
+      "tolerance": 0.1
+    },
+    {
+      "flag_reason": "within_tolerance",
+      "flagged": false,
+      "id": "AUD-02",
+      "location": "Fig. 5 caption & Sec. IV, p. 5",
+      "note": "Ratio 4.875 / 5e-4 = 9750x (~4 orders of magnitude suppression across cluster).",
+      "printed_claim": "DQMC Cu36O72 ref O-O current 4.875 (eV/hbar)^2 vs ED farthest bound 5e-4 (eV/hbar)^2",
+      "printed_numeric": 10000.0,
+      "recomputed_numeric": 9750.0,
+      "rel_diff": 0.025,
+      "source": "arXiv:1408.6231v2 (Kung et al., PRB 90, 224507, 2014; card source 2)",
+      "tolerance": 0.05
+    },
+    {
+      "flag_reason": "post-cutoff_primary_literature",
+      "flagged": true,
+      "id": "AUD-03",
+      "location": "Abstract, p. 1; Fig. 2-3; Sec. S5G",
+      "note": "CATALOGUE STALENESS: introduces an SU(2)xSU(2) gauge-matter ancilla model whose FL* saddle point develops uniform T,I,C4-breaking bond currents and FL*+2-DW(j) period-2 current density waves. Authors explicitly mark the Hubbard-to-ancilla connection as uncontrolled (wavy arrow), so PC-2029 remains open for the single-band Hubbard model.",
+      "printed_claim": "Posted 22 Dec 2026, AFTER PC-2029 card Last checked: 2026-12-05 (lag = +17 days)",
+      "printed_numeric": 0.0,
+      "recomputed_numeric": 17.0,
+      "rel_diff": 17.0,
+      "source": "arXiv:2612.37778 (Zhaoyu Han & Subir Sachdev, 22 Dec 2026)",
+      "tolerance": 0.0
+    },
+    {
+      "flag_reason": "within_tolerance",
+      "flagged": false,
+      "id": "AUD-04",
+      "location": "Sec. S5G, Variants with bond currents",
+      "note": "161/408 = 0.394608; Fig. 2(b) 97/327 = 0.296636; Fig. 2(c) 48/124 = 0.387097; Fig. 2(a) 0/116 = 0.0; d-SC+2-DW(j) 41/401 = 0.102244.",
+      "printed_claim": "FL* uniform bond currents at 161/408 cells in Fig. 3(a) (39.5%)",
+      "printed_numeric": 0.3946,
+      "recomputed_numeric": 0.3946078431372549,
+      "rel_diff": 1.9876171451803104e-05,
+      "source": "arXiv:2612.37778 (Han & Sachdev, 22 Dec 2026)",
+      "tolerance": 0.005
+    },
+    {
+      "flag_reason": "within_tolerance",
+      "flagged": false,
+      "id": "AUD-05",
+      "location": "Appendix A, Eq. (A6), p. 6",
+      "note": "Resolves PC-2029 #8932 check-report gap. Exact 3D/2D mapping: Kiselev F1a (threshold -3) = 3*WKC F1s (threshold -1).",
+      "printed_claim": "Spin-current response cancels (1 + F1a/3) identically -> nonsingular bare Drude weight",
+      "printed_numeric": 1.0,
+      "recomputed_numeric": 1.0,
+      "rel_diff": 0.0,
+      "source": "arXiv:1611.01442v2 (Kiselev, Scheurer, Wolfle, Schmalian, PRB 95, 125122, 2017)",
+      "tolerance": 1e-12
+    },
+    {
+      "flag_reason": "within_tolerance",
+      "flagged": false,
+      "id": "AUD-06",
+      "location": "Sec. II, Eqs. (7)-(9)",
+      "note": "At F1c=0.5, F1s=-0.99, QP term collapses and incoherent term absorbs weight so total = 1. Crucially, non-velocity l=1/Eu- form factors (like Ox_perp) are NOT protected by this Ward identity.",
+      "printed_claim": "chi_{l=1,tot}^s / chi_{l=1,0} = (m*/m)*(Z*Lambda_1^s)^2/(1+F1s) + (F1c-F1s)/(1+F1c) == 1 identically",
+      "printed_numeric": 1.0,
+      "recomputed_numeric": 1.0,
+      "rel_diff": 0.0,
+      "source": "arXiv:1801.06571 (Wu, Klein, Chubukov, PRB 97, 165101, 2018)",
+      "tolerance": 1e-12
+    },
+    {
+      "flag_reason": "exceeds_tolerance",
+      "flagged": true,
+      "id": "AUD-07",
+      "location": "README Eq. (2)-(3) vs T2 Falk-Bruch / CS",
+      "note": "C_8932*V = 872.48 vs C_CS*V = 32.38 (ratio 26.94x): #8932 is looser at T=0, AND stays > 0 at U=0, but requires no F''(0) >= 0 hypothesis.",
+      "printed_claim": "Exact T=0 upper-bound constant ratio C_8932 / C_CS at (t=1, t'=0.3, U=8)",
+      "printed_numeric": 1.0,
+      "recomputed_numeric": 26.94345039234507,
+      "rel_diff": 25.94345039234507,
+      "source": "PC-2029 #8932 (fykuang02, 26 Dec 2026) vs Theorem 2",
+      "tolerance": 0.05
+    },
+    {
+      "flag_reason": "within_tolerance",
+      "flagged": false,
+      "id": "AUD-08",
+      "location": "Sec. 7.1.1, Eq. (34), p. 29",
+      "note": "Confirms exact unweighted t'->0 gap noted in #8932: Peierls twist constrains t'*jtilde_+/-, not jtilde_+/- itself.",
+      "printed_claim": "Unweighted imaginary bond operator; BZ norm^2 of Ox_perp at t'/t=-0.3 is 4*(1 + 2*0.09) = 4.72",
+      "printed_numeric": 4.72,
+      "recomputed_numeric": 4.72,
+      "rel_diff": 0.0,
+      "source": "arXiv:2103.12097 (Arovas, Berg, Kivelson, Raghu, Annu. Rev. 13, 239, 2022; card source 3)",
+      "tolerance": 1e-12
+    },
+    {
+      "flag_reason": "within_tolerance",
+      "flagged": false,
+      "id": "AUD-09",
+      "location": "Abstract, p. 1",
+      "note": "5 meV/hbar = 1.217 uA => 2*I*A_tri/mu_B = 0.00474 mu_B (independent order-of-magnitude check vs Kung et al.'s 0.0212 mu_B at 22.4 meV/link).",
+      "printed_claim": "Energy upper bound ~5 meV/link => equivalent 2-triangle moment bound (at d_CuO = 1.9 A)",
+      "printed_numeric": 0.00474,
+      "recomputed_numeric": 0.00473755504905024,
+      "rel_diff": 0.0005158124366583672,
+      "source": "arXiv:0712.0942 (Thomale & Greiter, PRB 77, 094511, 2008)",
+      "tolerance": 0.02
+    },
+    {
+      "flag_reason": "within_tolerance",
+      "flagged": false,
+      "id": "AUD-10",
+      "location": "README Eq. (1)",
+      "note": "Exact algebraic norm amplification connecting diagonal (p, m) to full 4-bond Euclidean norm.",
+      "printed_claim": "Euclidean norm |( -p-m, -p+m, p, m )| / sqrt(p^2 + m^2) = sqrt(3)",
+      "printed_numeric": 1.7320508075688772,
+      "recomputed_numeric": 1.7320508075688772,
+      "rel_diff": 0.0,
+      "source": "PC-2029 #8932 Eq. (1) vs Theorem 1",
+      "tolerance": 1e-12
+    }
+  ],
+  "manual_reading_only": [
+    {
+      "id": "MAN-01",
+      "notes": "Reviews single- and multi-band Hubbard models, emphasizing spin-fluctuation-mediated d-wave pairing and posing/contextualizing competing cuprate orders.",
+      "source": "arXiv:1207.4093 (Scalapino, RMP 84, 1383, 2012; card source 1)"
+    },
+    {
+      "id": "MAN-02",
+      "notes": "ED (Cu8O16, Cu8O24) and DQMC (Cu16O32, Cu36O72) find no spontaneous Theta_II or oxygen AFM at standard cuprate parameters (U_dd=10.5, U_pp=4, t_pd=1.5, t_pp=0.65, eps_p=3.6, V_pd=1.2 eV). Table I visually inspected (p_kung5.png).",
+      "source": "arXiv:1408.6231v2 (Kung et al., PRB 90, 224507, 2014; card source 2)"
+    },
+    {
+      "id": "MAN-03",
+      "notes": "Sec. 7.1.1 Eq. (34) visually inspected (p_arovas29.png). Restates absence of convincing evidence for orbital loop currents in Hubbard models; footnote 9 notes 3-band loop currents at large V in unphysical non-AFM regime.",
+      "source": "arXiv:2103.12097 (Arovas et al., Annu. Rev. Condens. Matter Phys. 13, 239, 2022; card source 3)"
+    },
+    {
+      "id": "MAN-04",
+      "notes": "Bloch's theorem for lattice quantum systems: mean transport current vanishes in thermodynamic limit for ground and thermal states.",
+      "source": "arXiv:1904.02700 (Watanabe, 2019)"
+    },
+    {
+      "id": "MAN-05",
+      "notes": "Three-orbital cuprate model instability toward staggered loop currents driven by inter-site Coulomb interactions (V_pd, V_pp), distinct from q=0 one-band pure-U.",
+      "source": "arXiv:1503.08896 (Bulut, Atkinson, Kampf, PRB 92, 195140, 2015)"
+    },
+    {
+      "id": "MAN-06",
+      "notes": "Review of polarized neutron diffraction evidence for IUC magnetism in cuprates and related quantum matter.",
+      "source": "arXiv:2103.13295 (Bourges, Bounoua, Sidis, C. R. Phys. 2021)"
+    },
+    {
+      "id": "MAN-07",
+      "notes": "Gapped commensurate AFM response in strongly underdoped Hg1201; contextualizes interplay of pseudogap magnetism and AFM.",
+      "source": "arXiv:2412.03524 (Anderson et al., Dec 2024)"
+    },
+    {
+      "id": "MAN-08",
+      "notes": "IJMPB review of orbital current neutron diffraction signatures in cuprates, iridates, ladders, and kagome vanadates.",
+      "source": "arXiv:2602.17311 (Bounoua, Liege, Sidis, Bourges, Jun 2026)"
+    },
+    {
+      "id": "MAN-09",
+      "notes": "Hubbard vs. Emery model comparative study of spectra, transport, and relevance for cuprates (PDF inspected via cover/meta).",
+      "source": "arXiv:2604.08085 (Apr 2026)"
+    },
+    {
+      "id": "MAN-10",
+      "notes": "Atomic-scale imaging of TRSB supercurrents in Bi2Sr2CaCu2O8 (experimental context; distinct from static normal-state one-band Hubbard proof).",
+      "source": "arXiv:2611.23060 (Hu, Dawson, ..., Davis, Nov 2026)"
+    },
+    {
+      "id": "MAN-11",
+      "notes": "Microscopic origin of loop currents in the kagome Hubbard model (geometric frustration contrast vs square lattice).",
+      "source": "arXiv:2612.13823 (Dec 2026)"
+    },
+    {
+      "id": "MAN-12",
+      "notes": "Lieb-Meissner gauge-matter ancilla model; Fig. 2-3 visually inspected (p_hs5.png, p_hs6.png). FL* develops uniform T,I,C4-breaking bond currents (domain-averaged Fig. 3c) and FL*+2-DW(j) period-2 current density wave (|j|_max=1.3e-2).",
+      "source": "arXiv:2612.37778 (Han & Sachdev, 22 Dec 2026)"
+    },
+    {
+      "id": "MAN-13",
+      "notes": "OpenAlex-verified DOIs for original Theta_I / Theta_II intra-unit-cell loop-current mean-field proposals in three-band CuO2 models.",
+      "source": "DOI 10.1103/PhysRevB.55.14554 (Varma, PRB 55, 14554, 1997) & 10.1103/PhysRevB.73.155113 (Varma, PRB 73, 155113, 2006)"
+    },
+    {
+      "id": "MAN-14",
+      "notes": "OpenAlex-verified DOIs for Gutzwiller/VMC three-orbital studies requiring extended interactions / effective t_pp sign to stabilize loop currents.",
+      "source": "DOI 10.1103/PhysRevLett.102.017005 (Weber, Lauchli, Mila, Giamarchi, 2009) & 10.1103/PhysRevLett.112.117001 (Weber, Giamarchi, Varma, 2014)"
+    },
+    {
+      "id": "MAN-15",
+      "notes": "OpenAlex-verified DOIs: VCA staggered-flux phase in single-band Hubbard (metastable, beaten by AFM near half-filling) and spin loop-current textures in multi-orbital Hubbard models.",
+      "source": "DOI 10.1103/PhysRevB.85.125117 (Lu, Chioncel, Arrigoni, 2012) & 10.1103/PhysRevB.108.195118 (Shinjo et al., 2023)"
+    },
+    {
+      "id": "MAN-16",
+      "notes": "OpenAlex-verified DOIs: DMRG 3-band ladders (current correlations decay faster than d-SC) and 24-site ED bounds.",
+      "source": "DOI 10.1103/PhysRevB.79.205115 (Nishimoto, Jeckelmann, Scalapino, 2009) & 10.1103/PhysRevLett.99.027005 (Greiter & Thomale, 2007)"
+    },
+    {
+      "id": "MAN-17",
+      "notes": "OpenAlex-verified DOIs: benchmark multi-method 2D Hubbard results (AFM/stripes/d-SC competition; no spontaneous q=0 loop current reported).",
+      "source": "DOI 10.1103/PhysRevX.11.011058 (Schafer et al., 2021) & 10.1126/science.adh7691 (Xu et al., 2024)"
+    }
+  ],
+  "problem": "PC-2029",
+  "summary": {
+    "checked_by_calculation_count": 10,
+    "flagged_count": 3,
+    "flagged_ids": [
+      "AUD-01",
+      "AUD-03",
+      "AUD-07"
+    ],
+    "manual_reading_only_count": 17,
+    "post_cutoff_papers_found": [
+      "arXiv:2612.37778 (22 Dec 2026)"
+    ]
+  }
+}
