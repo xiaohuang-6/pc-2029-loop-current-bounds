@@ -70,8 +70,8 @@
       "sha256": "344b7533b94dc4f5dae51eb9d3fa2543fba56b51dd59421911f88eb4a51775c5"
     },
     "scripts/prove_theorem_4.py": {
-      "bytes": 28563,
-      "sha256": "2be20ea7f729fb02da536ba527df4f22c31aa54462b9db1c3189eebb58c328ee"
+      "bytes": 28842,
+      "sha256": "8c6aaf0f35492b4b863e24896fae3c04028b36921a10200a75dece1268b2067d"
     },
     "scripts/run_tamper_tests.py": {
       "bytes": 8238,

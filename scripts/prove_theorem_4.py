@@ -204,6 +204,10 @@ def verify_cu4o8_band_structure() -> dict:
     epi0 = float(np.linalg.eigvalsh(h3(np.pi, 0.0))[0])
     epipi = float(np.linalg.eigvalsh(h3(np.pi, np.pi))[0])
     assert epipi < epi0 < e00, (epipi, epi0, e00)
+    # Exact analytical eigenvalue at (pi, pi) for bonding sign convention (distinguishes +tpp vs -tpp!):
+    d_eff = delta + 4.0 * tpp
+    epipi_exact = 0.5 * (d_eff - math.sqrt(d_eff * d_eff + 32.0 * tpd * tpd))
+    assert abs(epipi - epipi_exact) < 1e-12, (epipi, epipi_exact)
     # Check C4 symmetry: h3(-ky, kx) has identical eigenvalues to h3(kx, ky)
     ev1 = np.linalg.eigvalsh(h3(0.7, 1.3))
     ev2 = np.linalg.eigvalsh(h3(-1.3, 0.7))
