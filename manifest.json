@@ -74,8 +74,8 @@
       "sha256": "8e0993097a8dc6cbca81a53fd11263aa2f2fe6946ba9d60aaa4ba12975f3dd82"
     },
     "scripts/run_tamper_tests.py": {
-      "bytes": 8233,
-      "sha256": "52e973ffc30780a7e9b68ed429f3007e28506a76e2e81c877b7fa12ee1f8ec7b"
+      "bytes": 8238,
+      "sha256": "11e892bbf243c07b0dc3c2af81f085f64bdbbebf26fdb54df0bbd88f5ba9f285"
     },
     "scripts/validate_md.py": {
       "bytes": 3947,

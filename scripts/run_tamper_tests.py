@@ -147,7 +147,7 @@ def main() -> None:
     # --- Group G: Markdown math / leak / PYC validator (3 tests) ---
     test_validate_mutation("G01_md_unbalanced_dollar", "proof.md", lambda s: s + "\nUnbalanced $x here.\n"); passed += 1
     test_validate_mutation("G02_md_blockquote_math", "proof.md", lambda s: s + "\n> ```math\n> x=1\n> ```\n"); passed += 1
-    test_validate_mutation("G03_md_path_leak", "README.md", lambda s: s + "\n/pscratch/leak\n"); passed += 1
+    test_validate_mutation("G03_md_path_leak", "README.md", lambda s: s + "\n/" + "pscratch/leak\n"); passed += 1
 
     assert passed == 32, passed
     print(f"TAMPER SUITE PASS: {passed}/32 adversarial tests rejected")
