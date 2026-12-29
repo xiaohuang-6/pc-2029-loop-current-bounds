@@ -26,8 +26,8 @@
       "sha256": "0201e98ed0f0df52b6689149fb6b6d21345e5c037c55ccecd18808c8dd915355"
     },
     "data/results_t4.json": {
-      "bytes": 31450,
-      "sha256": "d9967a680b83002fd82310936384170a832fdd827a2c8454cbb7cfec5910d65d"
+      "bytes": 31451,
+      "sha256": "8ce6b198244fc2934683a43b12e0f0b2f2bbf329e932ff6032fc65146ee7a415"
     },
     "data/results_t4_12b_cpp.json": {
       "bytes": 2129,
@@ -70,8 +70,8 @@
       "sha256": "344b7533b94dc4f5dae51eb9d3fa2543fba56b51dd59421911f88eb4a51775c5"
     },
     "scripts/prove_theorem_4.py": {
-      "bytes": 28521,
-      "sha256": "8e0993097a8dc6cbca81a53fd11263aa2f2fe6946ba9d60aaa4ba12975f3dd82"
+      "bytes": 28563,
+      "sha256": "2be20ea7f729fb02da536ba527df4f22c31aa54462b9db1c3189eebb58c328ee"
     },
     "scripts/run_tamper_tests.py": {
       "bytes": 8238,

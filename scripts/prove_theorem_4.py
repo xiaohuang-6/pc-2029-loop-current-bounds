@@ -482,8 +482,8 @@ def main() -> None:
         v_ix2 = float(V * np.vdot(Ix @ psi, Ix @ psi).real)
         v_ox2 = float(V * np.vdot(Ox @ psi, Ox @ psi).real)
         h = 0.02
-        ep = float(spla.eigsh(H - h * V * Ox, k=1, which="SA", tol=1e-12)[0][0])
-        em = float(spla.eigsh(H + h * V * Ox, k=1, which="SA", tol=1e-12)[0][0])
+        ep = float(spla.eigsh(H - h * V * Ox, k=1, which="SA", tol=1e-12, v0=v0_det)[0][0])
+        em = float(spla.eigsh(H + h * V * Ox, k=1, which="SA", tol=1e-12, v0=v0_det)[0][0])
         chi_ox = -(ep - 2.0 * e0 + em) / (V * h * h)
         dE0 = abs(e0 - ref["E0"])
         dIx2 = abs(v_ix2 - ref["V_Ix_sq"])
@@ -518,8 +518,8 @@ def main() -> None:
         e0 = float(evals[0]); psi = evecs[:, 0]
         v_th2 = float(4.0 * np.vdot(Th @ psi, Th @ psi).real)
         h = 0.02
-        ep = float(spla.eigsh(H - h * 4.0 * Th, k=1, which="SA", tol=1e-12)[0][0])
-        em = float(spla.eigsh(H + h * 4.0 * Th, k=1, which="SA", tol=1e-12)[0][0])
+        ep = float(spla.eigsh(H - h * 4.0 * Th, k=1, which="SA", tol=1e-12, v0=v0_cu)[0][0])
+        em = float(spla.eigsh(H + h * 4.0 * Th, k=1, which="SA", tol=1e-12, v0=v0_cu)[0][0])
         chi_th = -(ep - 2.0 * e0 + em) / (4.0 * h * h)
         dE0 = abs(e0 - ref["E0"])
         dTh2 = abs(v_th2 - ref["V_Theta2_sq"])
