@@ -100,20 +100,21 @@ while the **physical** hopping current entering `#8932` is $j_d = t_d \tilde{j}_
 
 ## Theorem 4 · Exact Lanczos ED Atlas (`8A`, `10A`, `12B`, `Cu4O8`) and Finite-$T$ Verification
 
-*(Zero-dependency ISO C++17 `src/hubbard_ed_xc.cpp` compiled with `-std=c++17 -O2 -Wall -Wextra -Werror`; cross-checked by independent SciPy sparse ED in `scripts/prove_theorem_4.py`; `max_lanczos_res = 9.23e-11` across 59 runs + 3 `12B` runs.)*
+*(Zero-dependency ISO C++17 `src/hubbard_ed_xc.cpp` compiled with `-std=c++17 -O2 -Wall -Wextra -Werror`; cross-checked by independent SciPy sparse ED in `scripts/prove_theorem_4.py`; `max_lanczos_res = 9.23e-11` across `51` `8A`/`10A` runs + `11` `Cu4O8` runs + `3` `12B` runs.)*
 
 1. **Cluster geometries.**
    - `8A` ($\mathbf{T}_1=(2,2), \mathbf{T}_2=(2,-2)$): $C_4$, bipartite, contains $(\pi,\pi)$; diagonal edges have multiplicity 2 so under PBC $\sin(k_x\pm k_y)\equiv 0$ identically (testing only the axial term, while APBC unlocks diagonals).
    - `10A` ($\mathbf{T}_1=(3,1), \mathbf{T}_2=(-1,3)$): $C_4$, bipartite, contains $(\pi,\pi)$, **simple graph** (multiplicity 1 for all NN and NNN bonds).
-   - `12B` ($\mathbf{T}_1=(3,1), \mathbf{T}_2=(0,4)$): bipartite, contains $(\pi,\pi)$, **simple graph** ($C_2$ only; `dim = 627,264` at $p=1/6$, Slurm job `64140265`).
+   - `12B` ($\mathbf{T}_1=(3,1), \mathbf{T}_2=(0,4)$): bipartite, contains $(\pi,\pi)$, **simple graph** ($C_2$ only; `dim = 627,264` at $p=1/6$, Slurm job `64184481`).
    - `Cu4O8` ($2\times 2$ unit cells, 12 orbitals, $C_4$, hole representation): lowest non-interacting hole band minimum verified at $(\pi,\pi)$ ($E(\pi,\pi)=-2.1545 < E(\pi,0)=-1.6986 < E(0,0)=0$).
 
-2. **Independent SciPy vs C++17 cross-checks (all 7 pass).**
+2. **Independent SciPy vs C++17 cross-checks, degeneracy audit, and TRS symmetry check (all 7 cross-checks + 18 degeneracy-audit cases pass).**
    - `8A (3,3) U=0 PBC` (`deg=1`): $|\Delta E_0|=5.33\times 10^{-15}$, $|\Delta(VO_x^2)|=9.03\times 10^{-31}$, $|\Delta\chi|=1.15\times 10^{-10}$.
    - `8A (3,3) U=8 PBC` (`deg=1`): $|\Delta E_0|=5.85\times 10^{-13}$, $|\Delta(VO_x^2)|=4.26\times 10^{-13}$, $|\Delta\chi|=1.75\times 10^{-11}$.
    - `8A (3,3) U=8 APBC` (`deg=3`, $S=1$ triplet): $|\Delta E_0|=3.22\times 10^{-12}$, $|\Delta\chi|=3.41\times 10^{-12}$, $VO_x^2$ bracketed inside $P_0 O_x^2 P_0$.
    - `10A (4,4) U=8 PBC` (`deg=4`): $|\Delta E_0|=4.74\times 10^{-13}$, $|\Delta\chi|=5.58\times 10^{-11}$, $VO_x^2$ bracketed inside $P_0 O_x^2 P_0$.
    - `Cu4O8` (`nonint`, `std`, `Vpd=3` at $p=0.25$): $|\Delta E_0|\le 4.94\times 10^{-12}$, $|\Delta(V\Theta_{\mathrm{II}}^2)|\le 3.97\times 10^{-12}$, $|\Delta\chi_{\Theta_{\mathrm{II}}}|\le 8.67\times 10^{-11}$.
+   - Additional `18`-case `audit_degeneracy_and_splitting` independently checks `gs_deg`, exact gap, and $\alpha = \lambda_{\max}(P_0 O P_0)$ across `10A PBC` (`U=0,4,8`, `Vnn=0..3`), `10A APBC_x` (`U=0,8`, `Vnn=0..3`), `10A APBC_xy` (`U=8`), and `6` `Cu4O8` cases (`|dE0| <= 3.41e-11` on all `10A` runs, `<= 2.21e-11` on `Cu4O8`). *(Note: in `src/hubbard_ed_xc.cpp`, `gap_E1` uses full reorthogonalization only for `dim <= 6000`; SciPy `eigsh(k=8)` supplies converged gaps for `10A` and `Cu4O8`.)*
 
 3. **Exact finite-$T$ canonical-trace check of Theorem 2 on `8A` ($p=0.25, t'=-0.3$, 8 translation sectors).**
 
@@ -129,19 +130,36 @@ while the **physical** hopping current entering `#8932` is $j_d = t_d \tilde{j}_
 
    All 18 `(U, beta)` points satisfy $\langle I_x^2\rangle \le \beta^{-1}\chi^T + \frac{\beta}{12}\langle[I_x,[H,I_x]]\rangle$, exact `D_U/V` commutator bounds (`81.92`, `163.84`), and the all-$T$ and $T\to 0$ CS bounds. Notice the real high-$T$ paramagnetic sign flip $F''(0) < 0$ at $\beta=0.5, 1.0$, validating our caveat comparing against `#8932`.
 
-4. **One-band $t$-$t'$-$U$ and $t$-$t'$-$U$-$V$ highlights ($t=1, t'=-0.3$).**
-   - **Open-shell vs closed-shell diagnostic:** Switching `10A (4,4)` at $U=0$ from open-shell `PBC` ($\chi_{O_x^\perp}=84.38$, $\Delta E(0.1)/V=-1.12\times 10^{-2}$) to closed-shell `APBC_x` ($\chi_{O_x^\perp}=0$, $\Delta E(0.1)/V=+6.00\times 10^{-4}$) completely eliminates the apparent response. Even closed-shell `12B (5,5) PBC U=0` has $\Delta E(0.1)/V=-5.00\times 10^{-4} < 0$ purely from quadratic band-structure curvature under diagonal Peierls flux!
-   - **Pure on-site $U$ suppresses $E_u^-$ response:** On open-shell `10A (4,4) PBC`, raising $U: 0\to 4\to 8$ monotonically cuts $\chi_{O_x^\perp}: 84.38 \to 36.65 \to 19.47$ (`4.3x`) and cuts $|\Delta E(0.1)/V|: 1.12\times 10^{-2} \to 4.41\times 10^{-3} \to 2.27\times 10^{-3}$ (`4.9x`). On closed-shell `8A (3,3) PBC`, `10A (4,4) APBC_x`, and `12B (5,5) PBC` at $U=8$, $\chi_{O_x^\perp} = 0.0892, 0.4913, 0.3758$ (`4.0x–6.4x` below $\chi_{\mathrm{DDW}} = 0.3593, 2.6316, 2.3886$). On `12B APBC_xy U=8`, $\Delta E(0.1)/V = +2.02\times 10^{-4} > 0$ (positive triangular flux stiffness).
-   - **Nonlocal $V_{nn}$ enhances $E_u^-$ (confirming Theorem 2's Fock mechanism):** On `10A (4,4) PBC U=8`, increasing $V_{nn}: 0\to 1\to 2\to 3$ raises $\chi_{O_x^\perp}: 19.47 \to 21.51 \to 28.49 \to 42.68$, while suppressing $S_{\mathrm{AFM}}(\pi,\pi): 1.091 \to 1.082 \to 1.006 \to 0.137$.
-   - **Absence of spontaneous symmetry breaking:** Across all 48 `8A`/`10A` runs, $\max|\langle O_x^\perp\rangle(h=0.02)| = 1.51\times 10^{-12}$, $\max|\langle O_x^\perp\rangle(h=0.10)| = 1.88\times 10^{-12}$; across `12B`, $\le 4.81\times 10^{-13}$.
+4. **One-band $t$-$t'$-$U$ and $t$-$t'$-$U$-$V$ finite-field diagnostics ($t=1, t'=-0.3$; revised after round-1 review).**
+   - **Time-reversal symmetry identity (replaces withdrawn order-parameter wording):** Because $H_0$ is real symmetric with real boundary conditions (PBC/APBC) and every current operator $O \in \{I_x, O_x^\perp, \tilde{j}_+, J_{\mathrm{DDW}}, \Theta_{\mathrm{II}}\}$ is purely imaginary Hermitian ($O^* = -O$), $H(-h) = H_0 + hVO = H(h)^*$ and therefore $E_0(-h) \equiv E_0(h)$ identically on every finite cluster regardless of whether spontaneous order exists in the thermodynamic limit. The central difference `trs_asym(h) = -(E(+h)-E(-h))/(2Vh)` (formerly mislabeled `ord`) is strictly a **TRS numerical residual check** ($\max \le 1.51\times 10^{-12}$ on `8A`/`10A` at $h=0.02$, $\le 1.88\times 10^{-12}$ at $h=0.10$, $\le 1.19\times 10^{-10}$ on `12B`), **not** evidence for zero spontaneous or zero pinned-field order. We instead report the true Hellmann–Feynman finite-field expectation value $\langle O_x^\perp\rangle_h = \langle\psi_0(+h)|O_x^\perp|\psi_0(+h)\rangle$ (`hf_Ox_h002`, `hf_Ox_h010`), which is strictly nonzero at $h>0$ (matching $\chi_{O_x^\perp} h$ on gapped closed-shell states and $\to \alpha = \lambda_{\max}(P_0 O_x^\perp P_0)$ on degenerate manifolds).
+   - **Open-shell / degenerate first-order splitting vs closed-shell static susceptibility:** The finite-difference second quotient $\chi_{\mathrm{fd}}(h) = -(E(+h)-2E(0)+E(-h))/(Vh^2)$ equals the static susceptibility $\chi^{(2)}$ only on a non-degenerate gapped state ($\chi_{\mathrm{fd}}(0.02)/\chi_{\mathrm{fd}}(0.10) \approx 1$). When the ground-state manifold is degenerate with nonzero $\alpha = \lambda_{\max}(P_0 O_x^\perp P_0)$, $\chi_{\mathrm{fd}}(h) = 2\alpha/|h| + \chi^{(2)} + \mathcal{O}(h)$ diverges as $1/h$:
 
-5. **Three-band `Cu4O8` Emery comparison (Kung et al. `arXiv:1408.6231` parameters, eV).**
-   - Standard $p=0$ (`n_p=0.184, S_dd=1.878`): $C_{OO}(0,0)=0.077$, $C_{OO}(1,1)=0.003$ (`26x` decay in 1 unit cell), $\chi_{\Theta_{\mathrm{II}}}=1.020$.
-   - Standard $p=0.25$ (`n_p=0.449, S_dd=1.608`): $C_{OO}(0,0)=0.169$, $C_{OO}(1,1)=0.003$ (`56x` decay), $\chi_{\Theta_{\mathrm{II}}}=1.423$, $|\mathrm{ord}|=7.2\times 10^{-14}$.
-   - $\Delta=0, p=0.25$: $\chi_{\Theta_{\mathrm{II}}}$ rises to $2.543$ (`1.79x`) and $C_{OO}(0,0)$ to $0.302$, but $S_{dd}$ collapses ($1.608\to 0.399$) and $C_{OO}(1,1)=0.002$ (`151x` decay).
+| Cluster / BC | $U$ | $V_{nn}$ | `deg` | gap above GS | $\alpha = \lambda_{\max}(P_0 O_x^\perp P_0)$ | $\chi_{\mathrm{fd}}(0.02)$ | $\chi_{\mathrm{fd}}(0.10)$ | ratio | $\langle O_x^\perp\rangle_{0.02}/0.02$ | Regime |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---|
+| `10A PBC` | 0 | 0 | 16 (exact) | 1.500 | 0.8438 | 84.38 | 16.88 | 5.000 | 42.19 | degenerate split (`2a/h = 84.38`) |
+| `10A PBC` | 4 | 0 | 4 | 0.128 | 0.2835 | 36.65 | 10.09 | 3.631 | 20.68 | degenerate split (`2a/h = 28.35`) |
+| `10A PBC` | 8 | 0 | 4 | 0.020 | 0.1680 | 19.47 | 5.771 | 3.373 | 11.04 | degenerate split (`2a/h = 16.80`) |
+| `10A PBC` | 8 | 1 | 4 | 0.122 | 0.1852 | 21.51 | 6.254 | 3.438 | 12.15 | degenerate split (`2a/h = 18.52`) |
+| `10A PBC` | 8 | 2 | 3 | 0.132 | 0.0425 | 28.49 | 7.648 | 3.725 | 15.72 | degenerate split + low-gap mixing |
+| `10A PBC` | 8 | 3 | 1 | 0.0059 | 0 | 42.68 | 9.845 | 4.336 | 23.46 | quasi-degenerate nonlinear |
+| `10A APBC_x` | 0 | 0 | 1 | 1.397 | 0 | 0 | 0 | — | 0 | closed-shell non-deg |
+| `10A APBC_x` | 8 | 0 | 1 | 0.620 | 0 | 0.4913 | 0.4951 | 0.992 | 0.4915 | closed-shell quadratic |
+| `10A APBC_x` | 8 | 1 | 1 | 0.717 | 0 | 0.4553 | 0.4592 | 0.992 | 0.4555 | closed-shell quadratic |
+| `10A APBC_x` | 8 | 2 | 1 | 0.849 | 0 | 0.3356 | 0.3395 | 0.988 | 0.3357 | closed-shell quadratic |
+| `10A APBC_x` | 8 | 3 | 1 | 0.0089 | 0 | 0.0689 | 0.0689 | 1.000 | 0.0689 | closed-shell quadratic |
+| `10A APBC_xy` | 8 | 0 | 1 | 0.0371 | 0 | 0.7539 | 1.0181 | 0.740 | 0.7655 | closed-shell (mild $h^2$ curvature) |
+
+   - **Closed-shell $U=0 \to U=8$ comparison (withdraws `'U suppresses'` claim):** Because $O_x^\perp$ commutes with $H_0$, on every non-degenerate closed-shell Fermi sea at $U=0$ we have $O_x^\perp|\psi_0\rangle = 0$ and $\chi_{O_x^\perp} \equiv 0$ identically. Turning on pure on-site $U=8$ **increases** $\chi_{O_x^\perp}$ from $0$ to modest finite values: `0.0892` (`8A PBC`, `ratio=0.998`, $\chi_{\mathrm{DDW}}/\chi_{O_x^\perp} = 4.03$), `0.4913` (`10A APBC_x`, `ratio=0.992`, $\chi_{\mathrm{DDW}}/\chi_{O_x^\perp} = 5.36$), `0.7539` (`10A APBC_xy`, `ratio=0.740`, $\chi_{\mathrm{DDW}}/\chi_{O_x^\perp} = 3.40$), and `0.3758` (`12B PBC`, `ratio=0.988`, $\chi_{\mathrm{DDW}}/\chi_{O_x^\perp} = 6.36$); open-shell-at-$U=0$ `12B APBC_xy` at $U=8$ gives `1.5743` (`ratio=0.990`, $\chi_{\mathrm{DDW}}/\chi_{O_x^\perp} = 1.36$). The apparent drop `84.38 -> 36.65 -> 19.47` on `10A (4,4) PBC` reflects reduction of the **first-order degenerate splitting** $\alpha$ (`0.844 -> 0.283 -> 0.168`), **not** suppression of a static susceptibility relative to $U=0$.
+   - **Closed-shell $V_{nn}$ scans (replaces degenerate `10A PBC` `Vnn` claim):** On the **degenerate/quasi-degenerate** `10A (4,4) PBC` cluster, the apparent rise `19.47 -> 21.51 -> 28.49 -> 42.68` is dominated by first-order splitting and quasi-degenerate level mixing (`ratio = 3.37 -> 3.44 -> 3.73 -> 4.34`) and does **not** establish a susceptibility enhancement. On the **non-degenerate, simple-graph** `10A (4,4) APBC_x` cluster ($U=8$), increasing $V_{nn}: 0\to 1\to 2\to 3$ actually **decreases** the genuine static susceptibility monotonically (`0.4913 -> 0.4553 -> 0.3356 -> 0.0689`, `ratio = 0.988–1.000`) while $\chi_{\mathrm{DDW}}$ peaks at $V_{nn}=2$ (`2.632 -> 2.914 -> 3.473 -> 1.010`) and $S_{\mathrm{AFM}}(\pi,\pi)$ collapses (`1.129 -> 0.160`). Only on duplicate-diagonal-bond `8A (3,3) PBC` ($U=8$, axial component only) does $\chi_{O_x^\perp}$ show a modest non-monotonic bump (`0.0892 -> 0.1013 -> 0.1370 -> 0.0886 -> 0.0517` for $V_{nn}=0\dots 4$, `ratio = 0.995–1.000`). Thus finite-cluster ED does **not** show nonlocal $V_{nn}$ driving a dominant $E_u^-$ susceptibility prior to CDW competition.
+   - **Triangular flux response:** Open-shell `10A (4,4) PBC` exhibits linear-in-$|\Phi|$ splitting (`dE(0.1)/V = -0.0112, -0.0044, -0.0023` at $U=0,4,8$). On closed-shell runs, `10A APBC_x` shows positive quadratic stiffness (`+6.00e-4` at $U=0$, `+4.27e-4` at $U=8$, `+4.29e-4`..`+4.69e-4` for $V_{nn}=1\dots 3$), `12B APBC_xy U=8` gives `+2.02e-4`, whereas closed-shell `10A APBC_xy U=0` (`-6.00e-4`) and `12B PBC` (`-5.00e-4` at $U=0$, `-3.06e-4` at $U=8$) already exhibit negative quadratic band-structure curvature without interactions.
+
+5. **Three-band `Cu4O8` Emery comparison (Kung et al. `arXiv:1408.6231` parameters, eV).** All 11 runs exhibit genuinely quadratic finite-field response: $\chi_{\Theta_{\mathrm{II}}}(0.02)/\chi_{\Theta_{\mathrm{II}}}(0.10) \in [0.984, 1.039]$, with exact $\alpha = \lambda_{\max}(P_0 \Theta_{\mathrm{II}} P_0) = 0$ on all 6 SciPy-audited cases (including the two `deg=2` doublets `kung_nonint_p25` and `kung_Vpd3_p25`), and true Hellmann–Feynman $\langle\Theta_{\mathrm{II}}\rangle_{0.02} = 0.0153\text{–}0.0508$ matching $\chi_{\Theta_{\mathrm{II}}}\cdot 0.02$ to $< 0.2\%$.
+   - Standard $p=0$ (`n_p=0.184, S_dd=1.878, deg=1`): $C_{OO}(0,0)=0.077$, $C_{OO}(1,1)=0.003$ (`26x` decay in 1 unit cell), $\chi_{\Theta_{\mathrm{II}}}=1.020$ (`ratio=1.000`).
+   - Standard $p=0.25$ (`n_p=0.449, S_dd=1.608, deg=1, gap=0.0125`): $C_{OO}(0,0)=0.169$, $C_{OO}(1,1)=0.003$ (`56x` decay), $\chi_{\Theta_{\mathrm{II}}}=1.423$ (`ratio=0.984`, $\langle\Theta_{\mathrm{II}}\rangle_{0.02}=0.0285$).
+   - $\Delta=0, p=0.25$ (`deg=1`): $\chi_{\Theta_{\mathrm{II}}}$ rises to $2.543$ (`1.79x`, `ratio=1.039`) and $C_{OO}(0,0)$ to $0.302$, but $S_{dd}$ collapses ($1.608\to 0.399$) and $C_{OO}(1,1)=0.002$ (`151x` decay).
    - $U_p=0, p=0.25$: local $C_{OO}(0,0)$ rises $+8.3\%$ ($0.169\to 0.183$), matching Kung et al.'s `5–10%` printed trend.
-   - $t_{pp}=1.30, p=0.25$: local $C_{OO}(0,0)$ jumps `6.2x` to $1.055$, yet $C_{OO}(1,1)=0.009$ (`117x` decay).
-   - Across all 11 `Cu4O8` runs, $\max|\mathrm{ord}_{\Theta_{\mathrm{II}}}| = 1.40\times 10^{-12}$.
+   - $t_{pp}=1.30, p=0.25$ (`deg=1`): local $C_{OO}(0,0)$ jumps `6.2x` to $1.055$, yet $C_{OO}(1,1)=0.009$ (`117x` decay).
+   - Across all 11 `Cu4O8` runs, the TRS residual check satisfies $\max|\mathrm{trs\_asym}_{\Theta_{\mathrm{II}}}(0.02)| = 1.40\times 10^{-12}$ ($\le 1.62\times 10^{-13}$ at $h=0.10$), verifying $H(-h)=H(h)^*$ solver symmetry (not an order-parameter test).
 
 ---
 
@@ -157,6 +175,6 @@ Strictly partitioned into `10` `checked_by_calculation` entries (`3` programmati
 
 ## Honest Limitations
 
-- Small periodic clusters (`8A`, `10A`, `12B`, `Cu4O8`) cannot rule out a weak thermodynamic-limit order parameter or a very small energy scale ($< 5\text{–}10\,\mathrm{meV}$), nor substitute for converged 2D DMRG / iPEPS / QMC at $N\gg 16$.
-- `8A` has duplicate diagonal bonds ($\sin(k_x\pm k_y)=0$ under PBC); `12B` lacks $C_4$ symmetry; `10A (4,4)` and `8A (3,3) APBC` exhibit open-shell/triplet degeneracies; `Cu4O8` has only $2\times 2$ unit cells.
+- Small periodic clusters (`8A`, `10A`, `12B`, `Cu4O8`) with real time-reversal-symmetric $H_0$ cannot prove the absence of spontaneous TRSB order in the thermodynamic limit (in particular, $-(E(+h)-E(-h))/(2Vh)\equiv 0$ identically for purely imaginary current operators), nor rule out a weak order parameter or small energy scale ($< 5\text{–}10\,\mathrm{meV}$) accessible only to converged 2D DMRG / iPEPS / QMC at $N\gg 16$.
+- `8A` has duplicate diagonal bonds ($\sin(k_x\pm k_y)=0$ under PBC); `12B` lacks $C_4$ symmetry; `10A (4,4) PBC` (`U=0,4,8`, `Vnn=0..2`) and `8A (3,3) APBC` have exact ground-state degeneracies (and `10A (4,4) PBC U=8 Vnn=3` has a quasi-degenerate `0.0059` gap) so their finite-difference $\chi_{\mathrm{fd}}(h)$ reflects first-order splitting or low-gap mixing rather than linear-response susceptibility; `Cu4O8` has only $2\times 2$ unit cells.
 - Theorem 3 is perturbative ($\mathcal{O}(U^2)$) and does not rule out non-perturbative strong-coupling ($U/t \gtrsim 8$) instabilities or emergent gauge-field mechanisms such as `arXiv:2612.37778`.

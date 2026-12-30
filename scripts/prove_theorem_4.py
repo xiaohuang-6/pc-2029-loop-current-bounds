@@ -18,6 +18,7 @@ import scipy.sparse.linalg as spla
 
 REPO = Path(__file__).resolve().parent.parent
 CPP_JSON = REPO / "data" / "results_t4_ed_cpp.json"
+CPP_12B_JSON = REPO / "data" / "results_t4_12b_cpp.json"
 OUT = REPO / "data" / "results_t4.json"
 
 
@@ -96,13 +97,28 @@ def build_1b_ham_scipy(T1, T2, nup, ndn, t, tp, U, th1=0.0, th2=0.0, Vnn=0.0):
     Iu = sp.eye(len(up_s), dtype=np.complex128, format="csr")
     Id = sp.eye(len(dn_s), dtype=np.complex128, format="csr")
     H = sp.kron(hu, Id, format="csr") + sp.kron(Iu, hd, format="csr")
-    # On-site U diagonal
-    du = np.zeros(len(up_s) * len(dn_s), dtype=np.float64)
+    # On-site U diagonal + optional NN Vnn diagonal
+    up_dn = len(dn_s)
+    du = np.zeros(len(up_s) * up_dn, dtype=np.float64)
     for a, su in enumerate(up_s):
         su_i = int(su)
         dbl = np.bitwise_and(su_i, dn_s)
         cnt = np.array([int(x).bit_count() for x in dbl], dtype=np.float64)
-        du[a * len(dn_s):(a + 1) * len(dn_s)] = U * cnt
+        du[a * up_dn:(a + 1) * up_dn] = U * cnt
+    if abs(Vnn) > 0.0:
+        vpairs = [(min(i, j), max(i, j)) for bl in (bx, by) for i, j, _, _ in bl]
+        v_up = np.zeros(len(up_s), dtype=np.float64)
+        v_dn = np.zeros(up_dn, dtype=np.float64)
+        for i, j in vpairs:
+            v_up += Vnn * (((up_s >> i) & 1) & ((up_s >> j) & 1))
+            v_dn += Vnn * (((dn_s >> i) & 1) & ((dn_s >> j) & 1))
+        du += v_up[:, None].repeat(up_dn, axis=1).ravel() + np.tile(v_dn, len(up_s))
+        for i, j in vpairs:
+            ni_u = ((up_s >> i) & 1).astype(np.float64)
+            nj_u = ((up_s >> j) & 1).astype(np.float64)
+            ni_d = ((dn_s >> i) & 1).astype(np.float64)
+            nj_d = ((dn_s >> j) & 1).astype(np.float64)
+            du += Vnn * (np.outer(ni_u, nj_d) + np.outer(nj_u, ni_d)).ravel()
     H = H + sp.diags(du, format="csr")
     # Ops: Ix, Ox_perp
     def make_curr(spec):
@@ -452,14 +468,156 @@ def finite_T_theorem2_check_8A() -> dict:
     return {"cluster": "8A", "nup": 3, "ndn": 3, "tp": -0.3, "records": rows_out}
 
 
+def audit_degeneracy_and_splitting(cpp: dict, find_1b) -> list[dict]:
+    """Compute exact GS degeneracy and first-order splitting alpha = lambda_max(P_0 O P_0)
+    via independent SciPy eigsh(k=8), separating degenerate first-order level splitting
+    (chi_fd(h) = 2*alpha/|h| + chi^(2)) from true non-degenerate quadratic susceptibility.
+    """
+    specs = [
+        ("10A", (3, 1), (-1, 3), 4, 4, -0.3, 0.0, "PBC",     0.0,   0.0, 0.0),
+        ("10A", (3, 1), (-1, 3), 4, 4, -0.3, 4.0, "PBC",     0.0,   0.0, 0.0),
+        ("10A", (3, 1), (-1, 3), 4, 4, -0.3, 8.0, "PBC",     0.0,   0.0, 0.0),
+        ("10A", (3, 1), (-1, 3), 4, 4, -0.3, 8.0, "PBC",     0.0,   0.0, 1.0),
+        ("10A", (3, 1), (-1, 3), 4, 4, -0.3, 8.0, "PBC",     0.0,   0.0, 2.0),
+        ("10A", (3, 1), (-1, 3), 4, 4, -0.3, 8.0, "PBC",     0.0,   0.0, 3.0),
+        ("10A", (3, 1), (-1, 3), 4, 4, -0.3, 0.0, "APBC_x",  np.pi, 0.0, 0.0),
+        ("10A", (3, 1), (-1, 3), 4, 4, -0.3, 8.0, "APBC_x",  np.pi, 0.0, 0.0),
+        ("10A", (3, 1), (-1, 3), 4, 4, -0.3, 8.0, "APBC_x",  np.pi, 0.0, 1.0),
+        ("10A", (3, 1), (-1, 3), 4, 4, -0.3, 8.0, "APBC_x",  np.pi, 0.0, 2.0),
+        ("10A", (3, 1), (-1, 3), 4, 4, -0.3, 8.0, "APBC_x",  np.pi, 0.0, 3.0),
+        ("10A", (3, 1), (-1, 3), 4, 4, -0.3, 8.0, "APBC_xy", np.pi, np.pi, 0.0),
+    ]
+    out = []
+    for cl, T1, T2, nu, nd, tp, U, bc, th1, th2, Vnn in specs:
+        ref = find_1b(cl, nu, nd, tp, U, bc, Vnn)
+        V, _, H, _, Ox, _, _ = build_1b_ham_scipy(T1, T2, nu, nd, 1.0, tp, U, th1, th2, Vnn)
+        v0 = np.random.default_rng(202966).normal(size=H.shape[0])
+        evals, evecs = spla.eigsh(H, k=8, which="SA", tol=1e-11, v0=v0)
+        order = np.argsort(evals)
+        evals = evals[order]; evecs = evecs[:, order]
+        e0 = float(evals[0])
+        deg_idx = np.where(evals - e0 < 1e-6)[0]
+        P0 = evecs[:, deg_idx]
+        M_ox = P0.conj().T @ (Ox @ P0)
+        ev_ox = np.linalg.eigvalsh(0.5 * (M_ox + M_ox.conj().T))
+        alpha = float(max(0.0, ev_ox[-1]))
+        truncated = bool(len(deg_idx) == len(evals))
+        exact_deg = None
+        if abs(U) < 1e-12 and cl == "10A" and bc == "PBC" and nu == 4 and nd == 4:
+            # Exact single-particle k-space spectrum for 10A PBC (U=0): 1 state at -2.8,
+            # 4-fold degenerate Fermi shell at -1.3 holding (3 up, 3 dn) => deg = C(4,3)^2 = 16!
+            T1_c, T2_c = T1, T2
+            det_c = T1_c[0] * T2_c[1] - T1_c[1] * T2_c[0]
+            B1 = (2.0 * math.pi * T2_c[1] / det_c, -2.0 * math.pi * T2_c[0] / det_c)
+            B2 = (-2.0 * math.pi * T1_c[1] / det_c, 2.0 * math.pi * T1_c[0] / det_c)
+            ks_u0 = []
+            for m1 in range(-10, 11):
+                for m2 in range(-10, 11):
+                    kx = ((m1 * B1[0] + m2 * B2[0] + math.pi) % (2.0 * math.pi)) - math.pi
+                    ky = ((m1 * B1[1] + m2 * B2[1] + math.pi) % (2.0 * math.pi)) - math.pi
+                    if abs(kx - math.pi) < 1e-9: kx = -math.pi
+                    if abs(ky - math.pi) < 1e-9: ky = -math.pi
+                    pt = (round(kx, 7), round(ky, 7))
+                    if pt not in ks_u0:
+                        ks_u0.append(pt)
+            assert len(ks_u0) == abs(det_c)
+            sp_vals = sorted(
+                (-2.0 * (math.cos(kx) + math.cos(ky)) - 4.0 * tp * math.cos(kx) * math.cos(ky),
+                 4.0 * (tp * math.sin(kx) - math.sin(kx) * math.cos(ky)) / abs(det_c))
+                for kx, ky in ks_u0
+            )
+            e_fermi = sp_vals[nu - 1][0]
+            below = [ox for e, ox in sp_vals if e < e_fermi - 1e-9]
+            shell = sorted([ox for e, ox in sp_vals if abs(e - e_fermi) < 1e-9], reverse=True)
+            n_rem = nu - len(below)
+            exact_deg = math.comb(len(shell), n_rem) ** 2
+            alpha = 2.0 * (sum(below) + sum(shell[:n_rem]))
+            assert abs(ref["hf_Ox_h002"] - alpha) < 1e-6, (ref["hf_Ox_h002"], alpha)
+        elif not truncated:
+            # Check exact time-reversal pairing of P_0 O_x P_0 eigenvalues (min == -max)
+            assert abs(ev_ox[0] + ev_ox[-1]) < 1e-8, (cl, bc, U, Vnn, ev_ox)
+        gap_next = float(evals[deg_idx[-1] + 1] - e0) if deg_idx[-1] + 1 < len(evals) else None
+        # When alpha > 1e-6, confirm chi_fd(0.02) is dominated by 2*alpha/0.02!
+        two_alpha_over_002 = 2.0 * alpha / 0.02
+        if abs(U) < 1e-12 and alpha > 1e-6:
+            assert abs(ref["chi_Ox_h002"] - two_alpha_over_002) < 1e-5, (ref["chi_Ox_h002"], two_alpha_over_002)
+            assert abs(ref["chi_Ox_ratio_002_010"] - 5.0) < 1e-5
+        assert abs(e0 - ref["E0"]) < 1e-8, (cl, bc, U, Vnn, e0, ref["E0"])
+        if len(deg_idx) == 1:
+            assert alpha < 1e-8, (cl, bc, U, Vnn, alpha)
+            # Confirm Hellmann-Feynman consistency: hf_Ox_h002 / 0.02 ~ chi_Ox_h002 on gapped states
+            if abs(ref["chi_Ox_h002"]) > 1e-3 and gap_next is not None and gap_next > 0.05:
+                assert abs(ref["hf_Ox_h002"] / 0.02 - ref["chi_Ox_h002"]) / ref["chi_Ox_h002"] < 0.05, (
+                    cl, bc, U, Vnn, gap_next, ref["hf_Ox_h002"], ref["chi_Ox_h002"]
+                )
+        ratio_v = ref["chi_Ox_ratio_002_010"]
+        if alpha > 1e-6:
+            cls = "degenerate_first_order_split"
+        elif ratio_v > 0.0 and abs(ratio_v - 1.0) > 0.5:
+            cls = "quasi_degenerate_nonlinear"
+        else:
+            cls = "nondegenerate_quadratic"
+        hf_over_h = ref["hf_Ox_h002"] / 0.02
+        print(f"  deg_audit {cl} {bc:7s} U={U:.0f} Vnn={Vnn:.0f}: deg_scipy={len(deg_idx)} trunc={truncated} exact={exact_deg} gap={gap_next} alpha={alpha:.6f} 2a/h={two_alpha_over_002:.4f} chi002={ref['chi_Ox_h002']:.4f} rat={ratio_v:.3f} hf/h={hf_over_h:.4f} cls={cls} ev_ox={np.round(ev_ox, 5).tolist()}")
+        out.append({
+            "cluster": cl, "n_up": nu, "n_dn": nd, "bc": bc, "tp": tp, "U": U, "Vnn": Vnn,
+            "gs_deg_scipy": int(len(deg_idx)),
+            "gs_deg_exact": exact_deg if exact_deg is not None else (None if truncated else int(len(deg_idx))),
+            "gs_deg_truncated": truncated,
+            "gap_above_gs_scipy": gap_next,
+            "evals_minus_e0": [float(x - e0) for x in evals],
+            "alpha_P0_Ox_P0": alpha,
+            "two_alpha_over_h002": two_alpha_over_002,
+            "chi_Ox_h002": ref["chi_Ox_h002"],
+            "chi_Ox_h010": ref["chi_Ox_h010"],
+            "chi_ratio_002_010": ratio_v,
+            "hf_Ox_h002": ref["hf_Ox_h002"],
+            "hf_Ox_h010": ref["hf_Ox_h010"],
+            "dE0_scipy_minus_cpp": float(e0 - ref["E0"]),
+            "classification": cls,
+        })
+    # Also check Cu4O8 GS degeneracies and P_0 Theta_II P_0 splitting
+    for lbl in ["kung_std_p0", "kung_nonint_p25", "kung_std_p25", "kung_Vpd3_p25", "kung_delta0_p25", "kung_tpp_big_p25"]:
+        ref = next(r for r in cpp["three_band_cu4o8"] if r["label"] == lbl)
+        H, Th = build_cu4o8_scipy(ref["n_up"], ref["n_dn"], ref["tpd"], ref["tpp"], ref["delta"], ref["Ud"], ref["Up"], ref["Vpd"])
+        v0 = np.random.default_rng(202977).normal(size=H.shape[0])
+        evals, evecs = spla.eigsh(H, k=6, which="SA", tol=1e-11, v0=v0)
+        order = np.argsort(evals)
+        evals = evals[order]; evecs = evecs[:, order]
+        e0 = float(evals[0])
+        deg_idx = np.where(evals - e0 < 1e-6)[0]
+        P0 = evecs[:, deg_idx]
+        M_th = P0.conj().T @ (Th @ P0)
+        ev_th = np.linalg.eigvalsh(0.5 * (M_th + M_th.conj().T))
+        alpha = float(max(0.0, ev_th[-1]))
+        assert abs(ev_th[0] + ev_th[-1]) < 1e-8, (lbl, ev_th)
+        gap_next = float(evals[deg_idx[-1] + 1] - e0) if deg_idx[-1] + 1 < len(evals) else None
+        assert abs(e0 - ref["E0"]) < 1e-8, (lbl, e0, ref["E0"])
+        print(f"  deg_audit Cu4O8 {lbl:16s}: deg_scipy={len(deg_idx)} gap={gap_next} alpha={alpha:.6f} chi002={ref['chi_Theta2_h002']:.4f} rat={ref['chi_Theta2_ratio_002_010']:.3f}")
+        out.append({
+            "cluster": "Cu4O8", "label": lbl, "n_up": ref["n_up"], "n_dn": ref["n_dn"],
+            "gs_deg_scipy": int(len(deg_idx)),
+            "gap_above_gs_scipy": gap_next,
+            "alpha_P0_Theta2_P0": alpha,
+            "two_alpha_over_h002": 2.0 * alpha / 0.02,
+            "chi_Theta2_h002": ref["chi_Theta2_h002"],
+            "chi_Theta2_h010": ref["chi_Theta2_h010"],
+            "chi_ratio_002_010": ref["chi_Theta2_ratio_002_010"],
+            "hf_Theta2_h002": ref["hf_Theta2_h002"],
+            "hf_Theta2_h010": ref["hf_Theta2_h010"],
+            "dE0_scipy_minus_cpp": float(e0 - ref["E0"]),
+            "classification": "degenerate_first_order_split" if alpha > 1e-6 else "nondegenerate_quadratic",
+        })
+    return out
+
+
 def main() -> None:
     cpp = json.loads(CPP_JSON.read_text(encoding="utf-8"))
+    cpp12 = json.loads(CPP_12B_JSON.read_text(encoding="utf-8")) if CPP_12B_JSON.exists() else {"one_band": []}
     # 1. Verify Cu4O8 non-interacting band structure phase convention
     cu_bs = verify_cu4o8_band_structure()
     print(f"Cu4O8 band check PASS: E(0,0)={cu_bs['E_hole_00']:.4f}, E(pi,0)={cu_bs['E_hole_pi0']:.4f}, E(pi,pi)={cu_bs['E_hole_pipi']:.4f}")
 
-    # 2. Independent SciPy sparse ED cross-check against C++17 JSON
-    xc_checks = []
     def find_1b(cl, nu, nd, tp, U, bc, Vnn=0.0):
         for r in cpp["one_band"]:
             if (r["cluster"] == cl and r["n_up"] == nu and r["n_dn"] == nd
@@ -467,6 +625,54 @@ def main() -> None:
                 and r["bc"] == bc and abs(r["Vnn"] - Vnn) < 1e-9):
                 return r
         raise AssertionError((cl, nu, nd, tp, U, bc, Vnn))
+
+    # 1b. Fast JSON checks: TRS residual identity H(-h)=H(h)* and closed-shell U=0 -> U=8
+    max_abs_trs_Ox = max(abs(r["trs_asym_Ox_h002"]) for r in cpp["one_band"])
+    max_abs_trs_Ox_010 = max(abs(r["trs_asym_Ox_h010"]) for r in cpp["one_band"])
+    max_abs_trs_12b = max((abs(r["trs_asym_Ox_h002"]) for r in cpp12["one_band"]), default=0.0)
+    max_abs_trs_Th2 = max(abs(r["trs_asym_Theta2_h002"]) for r in cpp["three_band_cu4o8"])
+    assert max_abs_trs_Ox < 1e-9, max_abs_trs_Ox
+    assert max_abs_trs_Ox_010 < 1e-9, max_abs_trs_Ox_010
+    assert max_abs_trs_12b < 1e-8, max_abs_trs_12b
+    assert max_abs_trs_Th2 < 1e-9, max_abs_trs_Th2
+
+    max_lanczos_res = max(
+        max(r["lanczos_res"] for r in cpp["one_band"]),
+        max(r["lanczos_res"] for r in cpp["three_band_cu4o8"]),
+        max((r["lanczos_res"] for r in cpp12["one_band"]), default=0.0),
+    )
+    assert max_lanczos_res < 1e-9, max_lanczos_res
+    flux_closed = [
+        r for r in cpp["one_band"]
+        if r["cluster"] == "10A" and r["bc"] in ("APBC_x", "APBC_xy") and r["dE_phi_01"] != 0.0
+    ]
+    min_flux_closed_dE01 = min(r["dE_phi_01"] for r in flux_closed)
+    cs_summary = []
+    for cl, bc, nu, nd in [("8A", "PBC", 3, 3), ("10A", "APBC_x", 4, 4), ("10A", "APBC_xy", 4, 4)]:
+        r0 = find_1b(cl, nu, nd, -0.3, 0.0, bc)
+        r8 = find_1b(cl, nu, nd, -0.3, 8.0, bc)
+        assert abs(r0["chi_Ox_h002"]) < 1e-7
+        assert r8["chi_Ox_h002"] > r0["chi_Ox_h002"]
+        cs_summary.append({
+            "cluster": cl, "bc": bc, "chi_Ox_U0": r0["chi_Ox_h002"],
+            "chi_Ox_U8": r8["chi_Ox_h002"], "chi_ddw_U8": r8["chi_ddw_h002"],
+            "ddw_over_Ox_U8": r8["chi_ddw_h002"] / r8["chi_Ox_h002"],
+            "chi_ratio_002_010_U8": r8["chi_Ox_ratio_002_010"],
+            "hf_Ox_h002_U8": r8["hf_Ox_h002"],
+        })
+    if len(cpp12["one_band"]) >= 2:
+        r0_12 = next(r for r in cpp12["one_band"] if r["bc"] == "PBC" and abs(r["U"]) < 1e-9)
+        r8_12 = next(r for r in cpp12["one_band"] if r["bc"] == "PBC" and abs(r["U"] - 8.0) < 1e-9)
+        cs_summary.append({
+            "cluster": "12B", "bc": "PBC", "chi_Ox_U0": r0_12["chi_Ox_h002"],
+            "chi_Ox_U8": r8_12["chi_Ox_h002"], "chi_ddw_U8": r8_12["chi_ddw_h002"],
+            "ddw_over_Ox_U8": r8_12["chi_ddw_h002"] / r8_12["chi_Ox_h002"],
+            "chi_ratio_002_010_U8": r8_12["chi_Ox_ratio_002_010"],
+            "hf_Ox_h002_U8": r8_12["hf_Ox_h002"],
+        })
+
+    # 2. Independent SciPy sparse ED cross-check against C++17 JSON
+    xc_checks = []
 
     for cl, T1, T2, nu, nd, tp, U, bc, th1, th2 in [
         ("8A", (2, 2), (2, -2), 3, 3, -0.3, 0.0, "PBC", 0.0, 0.0),
@@ -538,46 +744,42 @@ def main() -> None:
     # 3. Exact finite-T canonical trace check of Theorem 2 on 8A
     ft = finite_T_theorem2_check_8A()
 
-    # 4. Build concise quantitative summary across 8A, 10A, 12B, and Cu4O8
-    max_abs_mean_Ox = max(abs(r["mean_Ox"]) for r in cpp["one_band"])
-    max_abs_mean_Th2 = max(abs(r["mean_Theta2"]) for r in cpp["three_band_cu4o8"])
-    max_lanczos_res = max(
-        max(r["lanczos_res"] for r in cpp["one_band"]),
-        max(r["lanczos_res"] for r in cpp["three_band_cu4o8"]),
-    )
-    assert max_lanczos_res < 1e-9, max_lanczos_res
-    # Check triangular flux stiffness positivity on 10A and 12B
-    flux_rows = [r for r in cpp["one_band"] if not r["has_dup_nnn"] and r["dE_phi_01"] != 0.0]
-    min_flux_dE01 = min(r["dE_phi_01"] for r in flux_rows)
-    min_flux_dE05 = min(r["dE_phi_05"] for r in flux_rows)
+    # 4. Exact degeneracy & first-order splitting audit (SciPy eigsh k=8)
+    deg_audit = audit_degeneracy_and_splitting(cpp, find_1b)
 
     result = {
         "theorem": "T4",
-        "title": "Exact Lanczos ED atlas (8A, 10A, 12B 1-band + Cu4O8 3-band), SciPy cross-check, and 8A finite-T Theorem 2 verification",
+        "title": "Exact Lanczos ED atlas (8A, 10A, 12B 1-band + Cu4O8 3-band), SciPy cross-check, degeneracy/splitting audit, TRS check, and 8A finite-T Theorem 2 verification",
         "cu4o8_band_structure_check": cu_bs,
         "scipy_vs_cpp_crosschecks": xc_checks,
+        "degeneracy_and_splitting_audit": deg_audit,
+        "closed_shell_U0_vs_U8": cs_summary,
         "finite_T_theorem2_8A": ft,
         "atlas_summary": {
-            "n_one_band_runs": len(cpp["one_band"]),
+            "n_one_band_8a_10a_runs": len(cpp["one_band"]),
+            "n_one_band_12b_runs": len(cpp12["one_band"]),
             "n_cu4o8_runs": len(cpp["three_band_cu4o8"]),
             "max_lanczos_residual": max_lanczos_res,
-            "max_abs_unpinned_mean_Ox": max_abs_mean_Ox,
-            "max_abs_unpinned_mean_Theta2": max_abs_mean_Th2,
-            "n_flux_stiffness_runs": len(flux_rows),
-            "min_dE_phi_01_per_site": min_flux_dE01,
-            "min_dE_phi_05_per_site": min_flux_dE05,
+            "trs_check_note": "trs_asym(h)=-(E(+h)-E(-h))/(2Vh) vanishes identically because H0 is real with real BC and O is purely imaginary Hermitian, so H(-h)=H(h)* and E(-h)=E(h); this is a solver symmetry check, NOT a test of spontaneous or pinned-field order.",
+            "max_abs_trs_asym_Ox_8a_10a_h002": max_abs_trs_Ox,
+            "max_abs_trs_asym_Ox_8a_10a_h010": max_abs_trs_Ox_010,
+            "max_abs_trs_asym_Ox_12b_h002": max_abs_trs_12b,
+            "max_abs_trs_asym_Theta2_cu4o8_h002": max_abs_trs_Th2,
+            "n_closed_shell_10a_flux_runs": len(flux_closed),
+            "min_closed_shell_10a_dE_phi_01_per_site": min_flux_closed_dE01,
         },
         "one_band_highlights": [
-            r for r in cpp["one_band"]
+            r for r in cpp["one_band"] + cpp12["one_band"]
             if (r["cluster"] in ("10A", "12B") and r["tp"] == -0.3 and r["U"] in (0.0, 8.0))
-            or (r["cluster"] == "10A" and r["Vnn"] > 0)
+            or (r["cluster"] in ("8A", "10A") and r["Vnn"] > 0)
         ],
         "cu4o8_highlights": cpp["three_band_cu4o8"],
     }
     OUT.write_text(json.dumps(result, indent=2, sort_keys=True) + "\n", encoding="utf-8")
     print(f"T4 PASS: wrote {OUT}")
-    print(f"  cross-checks: {len(xc_checks)} passed, max_res={max_lanczos_res:.2e}")
-    print(f"  min triangular flux dE/V at Phi=0.1: {min_flux_dE01:.6e}, Phi=0.5: {min_flux_dE05:.6e}")
+    print(f"  cross-checks: {len(xc_checks)} passed, deg-audit: {len(deg_audit)} cases, max_res={max_lanczos_res:.2e}")
+    print(f"  TRS residuals: 8A/10A={max_abs_trs_Ox:.2e}, 12B={max_abs_trs_12b:.2e}, Cu4O8={max_abs_trs_Th2:.2e}")
+    print(f"  closed-shell 10A min dE/V at Phi=0.1: {min_flux_closed_dE01:.6e}")
 
 
 if __name__ == "__main__":

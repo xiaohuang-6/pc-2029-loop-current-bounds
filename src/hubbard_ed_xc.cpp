@@ -7,12 +7,15 @@
 //   1. Single-band t-t'-U (and extended t-t'-U-V) Hubbard model on periodic
 //      clusters 8A (C4), 10A (C4, simple graph), and 12B = (3,1),(0,4) (bipartite,
 //      simple graph, C2), with PBC & APBC, measuring:
-//        - E0, gap dE1 = E1 - E0 (for dim <= 15000 full-reorth Ritz gap)
+//        - E0, gap dE1 = E1 - E0 (full-reorth Ritz gap for dim <= 6000; not converged for dim > 6000)
 //        - Intensive fluctuations V*<O^2> for I_x, O_x^perp, jtilde_+, J_DDW,
 //          B1g nematic, S_AFM(pi, pi), and farthest-distance C_{O^perp}(r_max)
-//        - Exact warm-started finite-field static susceptibilities
-//          chi_O = -(E(+h)-2E(0)+E(-h))/(V*h^2) and induced orders
-//          <O>(h) = -(E(+h)-E(-h))/(2*V*h)
+//        - Warm-started finite-field second quotient chi_O = -(E(+h)-2E(0)+E(-h))/(V*h^2)
+//          (equals static susceptibility for non-degenerate GS, or 2*alpha/|h| + chi^(2) under
+//          first-order degenerate splitting alpha), exact TRS asymmetry residual
+//          trs_asym_O = -(E(+h)-E(-h))/(2*V*h) (identically 0 for purely imaginary O with real H0
+//          and real BC because H(-h) = H(h)* — solver check only, NOT an order-parameter test!),
+//          and true Hellmann-Feynman expectation value hf_O = <psi0(+h)|O|psi0(+h)>
 //        - Gauge-invariant triangular flux stiffness dE(Phi)/V (10A, 12B; zero net square flux)
 //   2. Three-band Cu4O8 (12 orbitals, C4, hole representation) Emery cluster
 //      with Kung et al. (arXiv:1408.6231) parameters and Theta_II (Eu-) pinning field,
@@ -701,29 +704,33 @@ void run_1b_case(
     double s_afm = compute_afm_structure_factor(bas, c, res0.psi0);
     double c_far = do_corr ? compute_farthest_curr_corr(bas, c, t, tp, th1, th2, res0.psi0) : 0.0;
 
-    // Warm-started finite-field static susceptibilities chi = -(E(+h)-2E(0)+E(-h))/(V*h^2)
-    auto field_chi = [&](const std::vector<HopEdge>& op, double h) -> std::pair<double, double> {
+    // Warm-started finite-field response:
+    //   chi_fd   = -(E(+h)-2E(0)+E(-h))/(V*h^2)  [2*alpha/|h| + chi^(2) if GS is degenerate!]
+    //   trs_asym = -(E(+h)-E(-h))/(2*V*h)        [=== 0 identically for imaginary O & real H0,BC]
+    //   hf_pos   = <psi0(+h)|O|psi0(+h)>         [true Hellmann-Feynman expectation value at +h]
+    struct FieldResp { double chi_fd; double trs_asym; double hf_pos; };
+    auto field_chi = [&](const std::vector<HopEdge>& op, double h, bool need_hf) -> FieldResp {
         Model mp = build_1b_model(c, nup, ndn, t, tp, U, Vnn, th1, th2, 0.0, &op, +h);
         auto rp = lanczos_ground(bas, diag0, build_single_spin_hops(bas.up_states, bas.up_idx, mp.hop),
-                                 build_single_spin_hops(bas.dn_states, bas.dn_idx, mp.hop), 202902ULL, false, false, &res0.psi0, 60, 1e-10);
+                                 build_single_spin_hops(bas.dn_states, bas.dn_idx, mp.hop), 202902ULL, need_hf, false, &res0.psi0, 60, 1e-10);
+        double hf_pos = need_hf ? op_moments(bas, op, rp.psi0).first : 0.0;
         Model mm = build_1b_model(c, nup, ndn, t, tp, U, Vnn, th1, th2, 0.0, &op, -h);
         auto rm = lanczos_ground(bas, diag0, build_single_spin_hops(bas.up_states, bas.up_idx, mm.hop),
                                  build_single_spin_hops(bas.dn_states, bas.dn_idx, mm.hop), 202902ULL, false, false, &res0.psi0, 60, 1e-10);
         return {-(rp.E0 - 2.0 * res0.E0 + rm.E0) / (static_cast<double>(c.V) * h * h),
-                -(rp.E0 - rm.E0) / (2.0 * static_cast<double>(c.V) * h)};
+                -(rp.E0 - rm.E0) / (2.0 * static_cast<double>(c.V) * h),
+                hf_pos};
     };
 
-    auto [chi_ox, ord_ox_h] = field_chi(Ox_perp, 0.02);
-    auto [chi_ddw, ord_ddw_h] = field_chi(J_ddw, 0.02);
-    double chi_ox_01 = 0.0, ord_ox_01 = 0.0, chi_jp = 0.0, chi_nem = 0.0;
+    FieldResp r_ox002 = field_chi(Ox_perp, 0.02, true);
+    FieldResp r_ox010 = field_chi(Ox_perp, 0.10, true);
+    FieldResp r_ddw   = field_chi(J_ddw,   0.02, false);
+    double chi_ox_ratio = (std::abs(r_ox010.chi_fd) > 1e-6) ? (r_ox002.chi_fd / r_ox010.chi_fd) : 0.0;
+    double chi_jp = 0.0, chi_nem = 0.0;
     if (c.V <= 10) {
-        std::tie(chi_ox_01, ord_ox_01) = field_chi(Ox_perp, 0.10);
-        double ord_jp_h = 0.0, ord_nem_h = 0.0;
-        std::tie(chi_jp, ord_jp_h) = field_chi(jt_plus, 0.02);
-        std::tie(chi_nem, ord_nem_h) = field_chi(N_b1g, 0.02);
-        (void)ord_jp_h; (void)ord_nem_h;
+        chi_jp  = field_chi(jt_plus, 0.02, false).chi_fd;
+        chi_nem = field_chi(N_b1g,   0.02, false).chi_fd;
     }
-    (void)ord_ddw_h;
 
     double dE_phi_01 = 0.0, dE_phi_03 = 0.0, dE_phi_05 = 0.0;
     if (do_flux && !c.has_dup_nnn) {
@@ -760,10 +767,11 @@ void run_1b_case(
        << "\"V_ddw_sq\":" << c.V * sq_ddw << ","
        << "\"V_nem_sq\":" << c.V * sq_nem << ","
        << "\"S_AFM_pipi\":" << s_afm << ",\"C_Ox_far\":" << c_far << ","
-       << "\"chi_Ox_h002\":" << chi_ox << ",\"ord_Ox_h002\":" << ord_ox_h << ","
-       << "\"chi_Ox_h010\":" << chi_ox_01 << ",\"ord_Ox_h010\":" << ord_ox_01 << ","
+       << "\"chi_Ox_h002\":" << r_ox002.chi_fd << ",\"trs_asym_Ox_h002\":" << r_ox002.trs_asym << ",\"hf_Ox_h002\":" << r_ox002.hf_pos << ","
+       << "\"chi_Ox_h010\":" << r_ox010.chi_fd << ",\"trs_asym_Ox_h010\":" << r_ox010.trs_asym << ",\"hf_Ox_h010\":" << r_ox010.hf_pos << ","
+       << "\"chi_Ox_ratio_002_010\":" << chi_ox_ratio << ","
        << "\"chi_jp_h002\":" << chi_jp << ","
-       << "\"chi_ddw_h002\":" << chi_ddw << ",\"chi_nem_h002\":" << chi_nem << ","
+       << "\"chi_ddw_h002\":" << r_ddw.chi_fd << ",\"chi_nem_h002\":" << chi_nem << ","
        << "\"has_dup_nnn\":" << (c.has_dup_nnn ? "true" : "false") << ","
        << "\"dE_phi_01\":" << dE_phi_01 << ",\"dE_phi_03\":" << dE_phi_03 << ",\"dE_phi_05\":" << dE_phi_05
        << "}";
@@ -800,14 +808,21 @@ void run_cu4o8_case(
     auto res0 = lanczos_ground(bas, diag0, hu0, hd0, 202911ULL + nup * 7, true, (bas.dim <= 6000), nullptr, 90, 1e-10);
     auto [m_th2, sq_th2] = op_moments(bas, theta2_op, res0.psi0);
 
-    auto hp = m.hop; add_scaled_edges(hp, theta2_op, -0.02 * 4.0);
-    auto rpp = lanczos_ground(bas, diag0, build_single_spin_hops(bas.up_states, bas.up_idx, hp),
-                              build_single_spin_hops(bas.dn_states, bas.dn_idx, hp), 202912ULL, false, false, &res0.psi0, 60, 1e-10);
-    auto hm = m.hop; add_scaled_edges(hm, theta2_op, +0.02 * 4.0);
-    auto rmm = lanczos_ground(bas, diag0, build_single_spin_hops(bas.up_states, bas.up_idx, hm),
-                              build_single_spin_hops(bas.dn_states, bas.dn_idx, hm), 202912ULL, false, false, &res0.psi0, 60, 1e-10);
-    double chi_th2 = -(rpp.E0 - 2.0 * res0.E0 + rmm.E0) / (4.0 * 0.02 * 0.02);
-    double ord_th2 = -(rpp.E0 - rmm.E0) / (8.0 * 0.02);
+    auto cu_field = [&](double h) -> std::tuple<double, double, double> {
+        auto hp = m.hop; add_scaled_edges(hp, theta2_op, -h * 4.0);
+        auto rpp = lanczos_ground(bas, diag0, build_single_spin_hops(bas.up_states, bas.up_idx, hp),
+                                  build_single_spin_hops(bas.dn_states, bas.dn_idx, hp), 202912ULL, true, false, &res0.psi0, 60, 1e-10);
+        double hf_p = op_moments(bas, theta2_op, rpp.psi0).first;
+        auto hm = m.hop; add_scaled_edges(hm, theta2_op, +h * 4.0);
+        auto rmm = lanczos_ground(bas, diag0, build_single_spin_hops(bas.up_states, bas.up_idx, hm),
+                                  build_single_spin_hops(bas.dn_states, bas.dn_idx, hm), 202912ULL, false, false, &res0.psi0, 60, 1e-10);
+        return {-(rpp.E0 - 2.0 * res0.E0 + rmm.E0) / (4.0 * h * h),
+                -(rpp.E0 - rmm.E0) / (8.0 * h),
+                hf_p};
+    };
+    auto [chi_th2, trs_th2, hf_th2] = cu_field(0.02);
+    auto [chi_th2_010, trs_th2_010, hf_th2_010] = cu_field(0.10);
+    double chi_th2_ratio = (std::abs(chi_th2_010) > 1e-6) ? (chi_th2 / chi_th2_010) : 0.0;
 
     std::vector<double> mz_u(bas.dim_up, 0.0), mz_d(bas.dim_dn, 0.0), np_u(bas.dim_up, 0.0), np_d(bas.dim_dn, 0.0);
     for (size_t a = 0; a < bas.dim_up; ++a) {
@@ -866,7 +881,9 @@ void run_cu4o8_case(
        << "\"E0\":" << res0.E0 << ",\"gap_E1\":" << (res0.E1 - res0.E0) << ",\"lanczos_res\":" << res0.res << ","
        << "\"n_p_per_cell\":" << n_p << ",\"S_dd_pipi\":" << s_dd << ","
        << "\"mean_Theta2\":" << m_th2 << ",\"V_Theta2_sq\":" << 4.0 * sq_th2 << ","
-       << "\"chi_Theta2_h002\":" << chi_th2 << ",\"ord_Theta2_h002\":" << ord_th2 << ","
+       << "\"chi_Theta2_h002\":" << chi_th2 << ",\"trs_asym_Theta2_h002\":" << trs_th2 << ",\"hf_Theta2_h002\":" << hf_th2 << ","
+       << "\"chi_Theta2_h010\":" << chi_th2_010 << ",\"trs_asym_Theta2_h010\":" << trs_th2_010 << ",\"hf_Theta2_h010\":" << hf_th2_010 << ","
+       << "\"chi_Theta2_ratio_002_010\":" << chi_th2_ratio << ","
        << "\"C_oo_00_tpp2\":" << c_oo_00 << ",\"C_oo_11_tpp2\":" << c_oo_11
        << "}";
     os.flush();
@@ -933,6 +950,9 @@ int main(int argc, char** argv) {
                 run_1b_case(os, first, c10, b10, nu, nd, 1.0, -0.3, 8.0, 0.0, PI, PI, "APBC_xy", true, true);
                 for (double Vnn : {1.0, 2.0, 3.0}) {
                     run_1b_case(os, first, c10, b10, nu, nd, 1.0, -0.3, 8.0, Vnn, 0.0, 0.0, "PBC", true, true);
+                }
+                for (double Vnn : {1.0, 2.0, 3.0}) {
+                    run_1b_case(os, first, c10, b10, nu, nd, 1.0, -0.3, 8.0, Vnn, PI, 0.0, "APBC_x", true, true);
                 }
             }
         }
