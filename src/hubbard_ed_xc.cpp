@@ -10,12 +10,14 @@
 //        - E0, gap dE1 = E1 - E0 (full-reorth Ritz gap for dim <= 6000; not converged for dim > 6000)
 //        - Intensive fluctuations V*<O^2> for I_x, O_x^perp, jtilde_+, J_DDW,
 //          B1g nematic, S_AFM(pi, pi), and farthest-distance C_{O^perp}(r_max)
-//        - Warm-started finite-field second quotient chi_O = -(E(+h)-2E(0)+E(-h))/(V*h^2)
-//          (equals static susceptibility for non-degenerate GS, or 2*alpha/|h| + chi^(2) under
-//          first-order degenerate splitting alpha), exact TRS asymmetry residual
-//          trs_asym_O = -(E(+h)-E(-h))/(2*V*h) (identically 0 for purely imaginary O with real H0
-//          and real BC because H(-h) = H(h)* — solver check only, NOT an order-parameter test!),
-//          and true Hellmann-Feynman expectation value hf_O = <psi0(+h)|O|psi0(+h)>
+//        - Cold-started finite-field second quotient chi_O = -(E(+h)-2E(0)+E(-h))/(V*h^2)
+//          (fresh independent random seed per field/sign so lanczos_ground never stays
+//          trapped in the h=0 symmetry sector; equals static susceptibility on non-degenerate
+//          gapped GS, or 2*alpha/|h| + chi^(2) under first-order degenerate splitting alpha),
+//          exact TRS asymmetry residual trs_asym_O = -(E(+h)-E(-h))/(2*V*h) (identically 0
+//          for purely imaginary O with real H0 and real BC because H(-h) = H(h)* — solver
+//          check only, NOT an order-parameter test!), and true Hellmann-Feynman expectation
+//          value hf_O = <psi0(+h)|O|psi0(+h)>
 //        - Gauge-invariant triangular flux stiffness dE(Phi)/V (10A, 12B; zero net square flux)
 //   2. Three-band Cu4O8 (12 orbitals, C4, hole representation) Emery cluster
 //      with Kung et al. (arXiv:1408.6231) parameters and Theta_II (Eu-) pinning field,
@@ -704,40 +706,50 @@ void run_1b_case(
     double s_afm = compute_afm_structure_factor(bas, c, res0.psi0);
     double c_far = do_corr ? compute_farthest_curr_corr(bas, c, t, tp, th1, th2, res0.psi0) : 0.0;
 
-    // Warm-started finite-field response:
+    // Cold-started finite-field response (fresh independent random complex vector per
+    // solve so Lanczos never remains trapped in the h=0 symmetry sector across level crossings):
     //   chi_fd   = -(E(+h)-2E(0)+E(-h))/(V*h^2)  [2*alpha/|h| + chi^(2) if GS is degenerate!]
     //   trs_asym = -(E(+h)-E(-h))/(2*V*h)        [=== 0 identically for imaginary O & real H0,BC]
     //   hf_pos   = <psi0(+h)|O|psi0(+h)>         [true Hellmann-Feynman expectation value at +h]
     struct FieldResp { double chi_fd; double trs_asym; double hf_pos; };
-    auto field_chi = [&](const std::vector<HopEdge>& op, double h, bool need_hf) -> FieldResp {
+    const uint64_t case_salt = static_cast<uint64_t>(c.V * 131 + nup * 31 + ndn * 17)
+                             + static_cast<uint64_t>(std::llround((U + 10.0) * 100.0)) * 7ULL
+                             + static_cast<uint64_t>(std::llround((Vnn + 10.0) * 100.0)) * 13ULL
+                             + static_cast<uint64_t>(std::llround((tp + 5.0) * 1000.0)) * 19ULL
+                             + static_cast<uint64_t>(std::llround((th1 + th2) * 100.0)) * 23ULL;
+    auto field_chi = [&](const std::vector<HopEdge>& op, double h, bool need_hf, uint64_t op_tag) -> FieldResp {
+        const uint64_t h_tag = static_cast<uint64_t>(std::llround(h * 1000.0));
+        const uint64_t seed_p = 202902001ULL + case_salt * 97ULL + op_tag * 1009ULL + h_tag * 37ULL;
+        const uint64_t seed_m = seed_p + 7919ULL;
         Model mp = build_1b_model(c, nup, ndn, t, tp, U, Vnn, th1, th2, 0.0, &op, +h);
         auto rp = lanczos_ground(bas, diag0, build_single_spin_hops(bas.up_states, bas.up_idx, mp.hop),
-                                 build_single_spin_hops(bas.dn_states, bas.dn_idx, mp.hop), 202902ULL, need_hf, false, &res0.psi0, 60, 1e-10);
+                                 build_single_spin_hops(bas.dn_states, bas.dn_idx, mp.hop), seed_p, need_hf, false, nullptr, 90, 1e-10);
         double hf_pos = need_hf ? op_moments(bas, op, rp.psi0).first : 0.0;
         Model mm = build_1b_model(c, nup, ndn, t, tp, U, Vnn, th1, th2, 0.0, &op, -h);
         auto rm = lanczos_ground(bas, diag0, build_single_spin_hops(bas.up_states, bas.up_idx, mm.hop),
-                                 build_single_spin_hops(bas.dn_states, bas.dn_idx, mm.hop), 202902ULL, false, false, &res0.psi0, 60, 1e-10);
+                                 build_single_spin_hops(bas.dn_states, bas.dn_idx, mm.hop), seed_m, false, false, nullptr, 90, 1e-10);
         return {-(rp.E0 - 2.0 * res0.E0 + rm.E0) / (static_cast<double>(c.V) * h * h),
                 -(rp.E0 - rm.E0) / (2.0 * static_cast<double>(c.V) * h),
                 hf_pos};
     };
 
-    FieldResp r_ox002 = field_chi(Ox_perp, 0.02, true);
-    FieldResp r_ox010 = field_chi(Ox_perp, 0.10, true);
-    FieldResp r_ddw   = field_chi(J_ddw,   0.02, false);
+    FieldResp r_ox002 = field_chi(Ox_perp, 0.02, true, 1ULL);
+    FieldResp r_ox010 = field_chi(Ox_perp, 0.10, true, 1ULL);
+    FieldResp r_ddw   = field_chi(J_ddw,   0.02, false, 2ULL);
     double chi_ox_ratio = (std::abs(r_ox010.chi_fd) > 1e-6) ? (r_ox002.chi_fd / r_ox010.chi_fd) : 0.0;
     double chi_jp = 0.0, chi_nem = 0.0;
     if (c.V <= 10) {
-        chi_jp  = field_chi(jt_plus, 0.02, false).chi_fd;
-        chi_nem = field_chi(N_b1g,   0.02, false).chi_fd;
+        chi_jp  = field_chi(jt_plus, 0.02, false, 3ULL).chi_fd;
+        chi_nem = field_chi(N_b1g,   0.02, false, 4ULL).chi_fd;
     }
 
     double dE_phi_01 = 0.0, dE_phi_03 = 0.0, dE_phi_05 = 0.0;
     if (do_flux && !c.has_dup_nnn) {
         auto flux_dE = [&](double phi) {
+            const uint64_t seed_f = 202903001ULL + case_salt * 97ULL + static_cast<uint64_t>(std::llround(phi * 1000.0)) * 53ULL;
             Model mf = build_1b_model(c, nup, ndn, t, tp, U, Vnn, th1, th2, phi);
             auto rf = lanczos_ground(bas, diag0, build_single_spin_hops(bas.up_states, bas.up_idx, mf.hop),
-                                     build_single_spin_hops(bas.dn_states, bas.dn_idx, mf.hop), 202903ULL, false, false, &res0.psi0, 60, 1e-10);
+                                     build_single_spin_hops(bas.dn_states, bas.dn_idx, mf.hop), seed_f, false, false, nullptr, 90, 1e-10);
             return (rf.E0 - res0.E0) / static_cast<double>(c.V);
         };
         dE_phi_01 = flux_dE(0.1);
@@ -808,14 +820,21 @@ void run_cu4o8_case(
     auto res0 = lanczos_ground(bas, diag0, hu0, hd0, 202911ULL + nup * 7, true, (bas.dim <= 6000), nullptr, 90, 1e-10);
     auto [m_th2, sq_th2] = op_moments(bas, theta2_op, res0.psi0);
 
+    const uint64_t cu_salt = static_cast<uint64_t>(nup * 31 + ndn * 17)
+                           + static_cast<uint64_t>(std::llround((delta + 5.0) * 100.0)) * 7ULL
+                           + static_cast<uint64_t>(std::llround((Up + 5.0) * 100.0)) * 13ULL
+                           + static_cast<uint64_t>(std::llround((Vpd + 5.0) * 100.0)) * 19ULL
+                           + static_cast<uint64_t>(std::llround((tpp + 5.0) * 100.0)) * 29ULL;
     auto cu_field = [&](double h) -> std::tuple<double, double, double> {
+        const uint64_t seed_p = 202912001ULL + cu_salt * 97ULL + static_cast<uint64_t>(std::llround(h * 1000.0)) * 41ULL;
+        const uint64_t seed_m = seed_p + 7919ULL;
         auto hp = m.hop; add_scaled_edges(hp, theta2_op, -h * 4.0);
         auto rpp = lanczos_ground(bas, diag0, build_single_spin_hops(bas.up_states, bas.up_idx, hp),
-                                  build_single_spin_hops(bas.dn_states, bas.dn_idx, hp), 202912ULL, true, false, &res0.psi0, 60, 1e-10);
+                                  build_single_spin_hops(bas.dn_states, bas.dn_idx, hp), seed_p, true, false, nullptr, 90, 1e-10);
         double hf_p = op_moments(bas, theta2_op, rpp.psi0).first;
         auto hm = m.hop; add_scaled_edges(hm, theta2_op, +h * 4.0);
         auto rmm = lanczos_ground(bas, diag0, build_single_spin_hops(bas.up_states, bas.up_idx, hm),
-                                  build_single_spin_hops(bas.dn_states, bas.dn_idx, hm), 202912ULL, false, false, &res0.psi0, 60, 1e-10);
+                                  build_single_spin_hops(bas.dn_states, bas.dn_idx, hm), seed_m, false, false, nullptr, 90, 1e-10);
         return {-(rpp.E0 - 2.0 * res0.E0 + rmm.E0) / (4.0 * h * h),
                 -(rpp.E0 - rmm.E0) / (8.0 * h),
                 hf_p};

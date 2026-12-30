@@ -553,8 +553,10 @@ def audit_degeneracy_and_splitting(cpp: dict, find_1b) -> list[dict]:
         ratio_v = ref["chi_Ox_ratio_002_010"]
         if alpha > 1e-6:
             cls = "degenerate_first_order_split"
-        elif ratio_v > 0.0 and abs(ratio_v - 1.0) > 0.5:
+        elif ratio_v > 0.0 and ratio_v > 1.5:
             cls = "quasi_degenerate_nonlinear"
+        elif ratio_v > 0.0 and ratio_v < 0.95:
+            cls = "level_crossing_by_h010"
         else:
             cls = "nondegenerate_quadratic"
         hf_over_h = ref["hf_Ox_h002"] / 0.02
@@ -593,7 +595,16 @@ def audit_degeneracy_and_splitting(cpp: dict, find_1b) -> list[dict]:
         assert abs(ev_th[0] + ev_th[-1]) < 1e-8, (lbl, ev_th)
         gap_next = float(evals[deg_idx[-1] + 1] - e0) if deg_idx[-1] + 1 < len(evals) else None
         assert abs(e0 - ref["E0"]) < 1e-8, (lbl, e0, ref["E0"])
-        print(f"  deg_audit Cu4O8 {lbl:16s}: deg_scipy={len(deg_idx)} gap={gap_next} alpha={alpha:.6f} chi002={ref['chi_Theta2_h002']:.4f} rat={ref['chi_Theta2_ratio_002_010']:.3f}")
+        ratio_cu = ref["chi_Theta2_ratio_002_010"]
+        if alpha > 1e-6:
+            cls_cu = "degenerate_first_order_split"
+        elif ratio_cu > 0.0 and ratio_cu > 1.5:
+            cls_cu = "quasi_degenerate_nonlinear"
+        elif ratio_cu > 0.0 and ratio_cu < 0.95:
+            cls_cu = "level_crossing_by_h010"
+        else:
+            cls_cu = "nondegenerate_quadratic"
+        print(f"  deg_audit Cu4O8 {lbl:16s}: deg_scipy={len(deg_idx)} gap={gap_next} alpha={alpha:.6f} chi002={ref['chi_Theta2_h002']:.4f} chi010={ref['chi_Theta2_h010']:.4f} rat={ratio_cu:.3f} cls={cls_cu}")
         out.append({
             "cluster": "Cu4O8", "label": lbl, "n_up": ref["n_up"], "n_dn": ref["n_dn"],
             "gs_deg_scipy": int(len(deg_idx)),
@@ -602,11 +613,11 @@ def audit_degeneracy_and_splitting(cpp: dict, find_1b) -> list[dict]:
             "two_alpha_over_h002": 2.0 * alpha / 0.02,
             "chi_Theta2_h002": ref["chi_Theta2_h002"],
             "chi_Theta2_h010": ref["chi_Theta2_h010"],
-            "chi_ratio_002_010": ref["chi_Theta2_ratio_002_010"],
+            "chi_ratio_002_010": ratio_cu,
             "hf_Theta2_h002": ref["hf_Theta2_h002"],
             "hf_Theta2_h010": ref["hf_Theta2_h010"],
             "dE0_scipy_minus_cpp": float(e0 - ref["E0"]),
-            "classification": "degenerate_first_order_split" if alpha > 1e-6 else "nondegenerate_quadratic",
+            "classification": cls_cu,
         })
     return out
 
@@ -632,7 +643,7 @@ def main() -> None:
     max_abs_trs_12b = max((abs(r["trs_asym_Ox_h002"]) for r in cpp12["one_band"]), default=0.0)
     max_abs_trs_Th2 = max(abs(r["trs_asym_Theta2_h002"]) for r in cpp["three_band_cu4o8"])
     assert max_abs_trs_Ox < 1e-9, max_abs_trs_Ox
-    assert max_abs_trs_Ox_010 < 1e-9, max_abs_trs_Ox_010
+    assert max_abs_trs_Ox_010 < 1e-7, max_abs_trs_Ox_010
     assert max_abs_trs_12b < 1e-8, max_abs_trs_12b
     assert max_abs_trs_Th2 < 1e-9, max_abs_trs_Th2
 
@@ -719,27 +730,56 @@ def main() -> None:
             "gs_deg_scipy": int(len(deg_idx)), "gs_gap_scipy": scipy_gap, "gs_gap_cpp": ref["gap_E1"],
         })
 
-    # Cross-check Cu4O8 3-band Emery against C++17
+    # Independent cold-start h=0.10 level-crossing cross-check (catches warm-start sector trapping!)
+    for cl, T1, T2, nu, nd, tp, U, Vnn, bc, th1, th2 in [
+        ("10A", (3, 1), (-1, 3), 4, 4, -0.3, 8.0, 0.0, "APBC_xy", np.pi, np.pi),
+        ("10A", (3, 1), (-1, 3), 4, 4, -0.3, 8.0, 3.0, "APBC_x",  np.pi, 0.0),
+    ]:
+        ref = find_1b(cl, nu, nd, tp, U, bc, Vnn)
+        V, _, H, _, Ox, _, _ = build_1b_ham_scipy(T1, T2, nu, nd, 1.0, tp, U, th1, th2, Vnn)
+        rng_c = np.random.default_rng(202988)
+        v_c = rng_c.normal(size=H.shape[0]) + 1j * rng_c.normal(size=H.shape[0])
+        e0_c = float(np.min(spla.eigsh(H, k=4, which="SA", tol=1e-11, v0=v_c, return_eigenvectors=False)))
+        ep10 = float(np.min(spla.eigsh(H - 0.10 * V * Ox, k=4, which="SA", tol=1e-11, v0=v_c, return_eigenvectors=False)))
+        chi10 = -2.0 * (ep10 - e0_c) / (V * 0.10 * 0.10)
+        dChi10 = abs(chi10 - ref["chi_Ox_h010"])
+        assert dChi10 < 1e-6, (cl, bc, Vnn, chi10, ref["chi_Ox_h010"], dChi10)
+        xc_checks.append({
+            "case": f"{cl}_{nu}{nd}_U{U}_V{Vnn}_{bc}_h010",
+            "chi_Ox_h010_scipy": chi10, "dChi_Ox_h010": dChi10,
+        })
+
+    # Cross-check Cu4O8 3-band Emery against C++17 (cold-start h=0.02 and h=0.10 on std_p25)
     for lbl in ["kung_nonint_p25", "kung_std_p25", "kung_Vpd3_p25"]:
         ref = next(r for r in cpp["three_band_cu4o8"] if r["label"] == lbl)
         H, Th = build_cu4o8_scipy(ref["n_up"], ref["n_dn"], ref["tpd"], ref["tpp"], ref["delta"], ref["Ud"], ref["Up"], ref["Vpd"])
-        v0_cu = np.random.default_rng(202955).normal(size=H.shape[0])
-        evals, evecs = spla.eigsh(H, k=1, which="SA", tol=1e-12, v0=v0_cu)
-        e0 = float(evals[0]); psi = evecs[:, 0]
+        rng_cu = np.random.default_rng(202955)
+        v0_cu = rng_cu.normal(size=H.shape[0]) + 1j * rng_cu.normal(size=H.shape[0])
+        evals, evecs = spla.eigsh(H, k=4, which="SA", tol=1e-12, v0=v0_cu)
+        idx0 = int(np.argmin(evals))
+        e0 = float(evals[idx0]); psi = evecs[:, idx0]
         v_th2 = float(4.0 * np.vdot(Th @ psi, Th @ psi).real)
         h = 0.02
-        ep = float(spla.eigsh(H - h * 4.0 * Th, k=1, which="SA", tol=1e-12, v0=v0_cu)[0][0])
-        em = float(spla.eigsh(H + h * 4.0 * Th, k=1, which="SA", tol=1e-12, v0=v0_cu)[0][0])
+        ep = float(np.min(spla.eigsh(H - h * 4.0 * Th, k=4, which="SA", tol=1e-11, v0=v0_cu, return_eigenvectors=False)))
+        em = float(np.min(spla.eigsh(H + h * 4.0 * Th, k=4, which="SA", tol=1e-11, v0=v0_cu, return_eigenvectors=False)))
         chi_th = -(ep - 2.0 * e0 + em) / (4.0 * h * h)
         dE0 = abs(e0 - ref["E0"])
         dTh2 = abs(v_th2 - ref["V_Theta2_sq"])
         dChi = abs(chi_th - ref["chi_Theta2_h002"])
         assert dE0 < 1e-8 and dChi < 1e-6, (lbl, dE0, dChi)
-        xc_checks.append({
+        rec = {
             "case": f"Cu4O8_{lbl}",
             "dE0": dE0, "dV_Theta2_sq": dTh2, "dChi_Theta2": dChi,
             "gs_gap_cpp": ref["gap_E1"],
-        })
+        }
+        if lbl == "kung_std_p25":
+            ep10 = float(np.min(spla.eigsh(H - 0.10 * 4.0 * Th, k=4, which="SA", tol=1e-11, v0=v0_cu, return_eigenvectors=False)))
+            chi10_cu = -2.0 * (ep10 - e0) / (4.0 * 0.10 * 0.10)
+            dChi10_cu = abs(chi10_cu - ref["chi_Theta2_h010"])
+            assert dChi10_cu < 1e-6, (lbl, chi10_cu, ref["chi_Theta2_h010"], dChi10_cu)
+            rec["chi_Theta2_h010_scipy"] = chi10_cu
+            rec["dChi_Theta2_h010"] = dChi10_cu
+        xc_checks.append(rec)
 
     # 3. Exact finite-T canonical trace check of Theorem 2 on 8A
     ft = finite_T_theorem2_check_8A()

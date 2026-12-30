@@ -8,7 +8,7 @@
 #   5. Dynamic primary-source printed-PDF audit
 #   6. SHA-256 manifest verification
 #   7. Markdown math/header/hygiene/leak/PYC validator
-#   8. 34-test adversarial tamper suite (with --skip-tamper option only for inner tests)
+#   8. 35-test adversarial tamper suite (with --skip-tamper option only for inner tests)
 set -euo pipefail
 
 export OPENBLAS_NUM_THREADS=1
@@ -57,7 +57,7 @@ python3 -B scripts/build_manifest.py --verify
 echo "[7/8] Running markdown math, hygiene, PYC, and leak checks..."
 python3 -B scripts/validate_md.py
 
-echo "[8/8] Running 34-test adversarial tamper suite..."
+echo "[8/8] Running 35-test adversarial tamper suite..."
 python3 -B scripts/run_tamper_tests.py
 
 echo "VERIFY_SH PASS (PC-2029)"

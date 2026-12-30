@@ -1,4 +1,4 @@
-"""34 adversarial math, code, guard, and SHA-256 manifest tamper tests for PC-2029.
+"""35 adversarial math, code, guard, and SHA-256 manifest tamper tests for PC-2029.
 
 Every test operates inside a temporary copy (never mutating the repository) and
 must trigger non-zero rejection when corrupted.
@@ -115,7 +115,7 @@ def main() -> None:
     for nm, old, new in t3_cases:
         test_script_mutation(nm, "scripts/prove_theorem_3.py", old, new); passed += 1
 
-    # --- Group E: Theorem 4 ED cross-check, Cu4O8 band, TRS & degeneracy checks (6 tests) ---
+    # --- Group E: Theorem 4 ED cross-check, Cu4O8 band, TRS & degeneracy checks (7 tests) ---
     t4_cases = [
         ("E01_T4_cu4o8_tpp_sign_flip", "pxy = -4.0 * tpp * np.sin(0.5 * kx) * np.sin(0.5 * ky)", "pxy = +4.0 * tpp * np.sin(0.5 * kx) * np.sin(0.5 * ky)"),
         ("E02_T4_hop_sign_disabled", "return -1 if (mask & between).bit_count() & 1 else 1", "return 1"),
@@ -123,6 +123,7 @@ def main() -> None:
         ("E04_T4_scipy_E0_tol_poisoned", "assert dE0 < 1e-8", "assert dE0 < 1e-16"),
         ("E05_T4_TRS_asym_tol_poisoned", "assert max_abs_trs_Ox < 1e-9, max_abs_trs_Ox", "assert max_abs_trs_Ox < 1e-20, max_abs_trs_Ox"),
         ("E06_T4_closed_shell_U0_lt_U8_broken", "assert r8[\"chi_Ox_h002\"] > r0[\"chi_Ox_h002\"]", "assert r8[\"chi_Ox_h002\"] < r0[\"chi_Ox_h002\"]"),
+        ("E07_T4_chi010_crossing_tol_poisoned", "assert dChi10 < 1e-6, (cl, bc, Vnn, chi10, ref[\"chi_Ox_h010\"], dChi10)", "assert dChi10 < 1e-16, (cl, bc, Vnn, chi10, ref[\"chi_Ox_h010\"], dChi10)"),
     ]
     for nm, old, new in t4_cases:
         test_script_mutation(nm, "scripts/prove_theorem_4.py", old, new); passed += 1
@@ -151,8 +152,8 @@ def main() -> None:
     test_validate_mutation("G02_md_blockquote_math", "proof.md", lambda s: s + "\n> ```math\n> x=1\n> ```\n"); passed += 1
     test_validate_mutation("G03_md_path_leak", "README.md", lambda s: s + "\n/" + "pscratch/leak\n"); passed += 1
 
-    assert passed == 34, passed
-    print(f"TAMPER SUITE PASS: {passed}/34 adversarial tests rejected")
+    assert passed == 35, passed
+    print(f"TAMPER SUITE PASS: {passed}/35 adversarial tests rejected")
 
 
 if __name__ == "__main__":
